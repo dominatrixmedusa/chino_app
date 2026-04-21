@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chino Pro Elite - Sistema Maestro Total</title>
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+    <style>
+        :root {
+            --primary: #27ae60; --primary-dark: #1e8449; --accent: #f1c40f; 
+            --dark: #2c3e50; --bg: #f0f2f5; --white: #ffffff; --text: #34495e;
+            --soft-green: #e8f5e9; --soft-blue: #e3f2fd; --stroke: #e74c3c;
+        }
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; display: flex; height: 100vh; background: var(--bg); color: var(--text); overflow: hidden; }
+
+        /* SIDEBAR */
+        #sidebar { width: 320px; background: var(--dark); color: white; display: flex; flex-direction: column; box-shadow: 4px 0 15px rgba(0,0,0,0.2); z-index: 10; flex-shrink: 0; }
+        .sidebar-header { padding: 25px 20px; background: #1a252f; text-align: center; border-bottom: 3px solid var(--primary); }
+        .lista-niveles { flex: 1; overflow-y: auto; padding: 15px; scrollbar-width: thin; scrollbar-color: var(--primary) transparent; }
+        .nivel-btn { 
+            width: 100%; padding: 16px; margin-bottom: 12px; border: none; 
+            background: #3e5871; color: white; text-align: left; 
+            border-radius: 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+        }
+        .nivel-btn:hover { background: var(--primary); transform: translateX(5px); }
+        .nivel-btn.completado { border-left: 8px solid var(--accent); background: #1e8449; }
+
+        /* MAIN CONTENT */
+        #main { flex: 1; display: flex; flex-direction: column; position: relative; overflow-y: auto; }
+        .nav-tabs { display: flex; background: #1a252f; width: 100%; padding: 10px; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .nav-btn { flex: 1; background: none; border: 1px solid var(--primary); color: white; padding: 12px 5px; cursor: pointer; margin: 0 5px; border-radius: 8px; font-weight: bold; font-size: 13px; }
+        .nav-btn.active { background: var(--primary); }
+
+        .barra-container { width: 85%; height: 10px; background: #dcdde1; border-radius: 10px; margin: 20px auto; overflow: hidden; }
+        #barra { width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.4s ease; }
+
+        /* CARDS */
+        .card { 
+            background: var(--white); width: 95%; max-width: 750px; padding: 35px; 
+            border-radius: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); text-align: center; 
+            display: none; animation: slideUp 0.4s ease; margin: 15px auto; border: 1px solid #eee;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .hanzi { font-size: clamp(60px, 15vw, 100px); color: var(--dark); margin: 10px 0; font-weight: bold; }
+        .pinyin { font-size: 26px; color: var(--primary); margin-bottom: 10px; font-weight: 500; }
+        .traduccion { font-size: 30px; font-weight: bold; color: #2c3e50; }
+        .info-box { background: var(--soft-green); border-left: 6px solid var(--primary); padding: 20px; border-radius: 15px; margin: 20px 0; text-align: left; line-height: 1.6; }
+
+        .controles { display: flex; gap: 10px; justify-content: center; margin-top: 25px; flex-wrap: wrap; }
+        .btn { padding: 14px 28px; border: none; border-radius: 50px; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .btn-next { background: var(--primary); color: white; }
+        .btn-back { background: #95a5a6; color: white; }
+        .btn-audio { background: var(--soft-blue); color: #2980b9; }
+
+        /* LABORAVORIO DE ESCRITURA */
+        #writer-container { background: white; border: 2px solid #ddd; display: inline-block; margin: 20px auto; border-radius: 15px; cursor: crosshair; }
+        .writer-controls { display: flex; justify-content: center; gap: 10px; margin: 15px 0; }
+        .cal-dir { font-size: 16px; color: var(--text); background: #fffde7; padding: 15px; border-radius: 10px; border-left: 5px solid var(--accent); margin-top: 15px; min-height: 50px; }
+
+        .pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0; max-height: 250px; overflow-y: auto; padding: 15px; background: #eee; border-radius: 20px; }
+        .token { padding: 10px 18px; background: var(--white); border-radius: 50px; cursor: pointer; border: 2px solid var(--primary); font-weight: bold; color: var(--dark); }
+        .token:hover { background: var(--primary); color: white; transform: translateY(-3px); }
+
+        /* FRASES */
+        .display-frase { background: #f8f9fa; border-radius: 20px; padding: 25px; margin-top: 20px; border: 2px solid #eee; text-align: left; border-left: 10px solid var(--primary); }
+        .f-hz { font-size: 32px; color: var(--dark); display: block; margin-bottom: 5px; font-weight: bold; }
+        .f-py { color: var(--primary); font-size: 20px; display: block; margin-bottom: 10px; font-weight: 500; }
+        .f-es { color: #7f8c8d; font-style: italic; font-size: 18px; }
+
+        @media (max-width: 800px) {
+            body { flex-direction: column; }
+            #sidebar { width: 100%; height: 180px; }
+            .card { width: 95%; padding: 20px; }
+            .hanzi { font-size: 60px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <h2 style="margin:0">CHINO ELITE 🏮</h2>
+            <small>Dominio Maestro: 50 Niveles</small>
+        </div>
+        <div class="lista-niveles" id="niveles-ui"></div>
+    </div>
+    
+    <div id="main">
+        <div class="nav-tabs">
+            <button class="nav-btn active" id="t-lec" onclick="app.irALecciones()">📚 Lecciones</button>
+            <button class="nav-btn" id="t-cal" onclick="caligrafia.mostrar()">✍️ Escritura</button>
+            <button class="nav-btn" id="t-fra" onclick="oraciones.mostrar()">🗣️ Práctica</button>
+        </div>
+        <div class="barra-container"><div id="barra"></div></div>
+        
+        <div id="view-inicio" class="card" style="display: block;">
+            <h1>Bienvenido Maestro 🇨🇳</h1>
+            <p>Tu progreso se guardará automáticamente en este navegador.</p>
+            <p><b>⬅ Selecciona un Nivel para comenzar.</b></p>
+        </div>
+
+        <div id="view-leccion" class="card">
+            <div id="info-detalle" class="info-box"></div>
+            <p class="hanzi" id="hz-txt"></p>
+            <p class="pinyin" id="py-txt"></p>
+            <p class="traduccion" id="es-txt"></p>
+            <div class="controles">
+                <button class="btn btn-audio" onclick="app.reproducirAudio()">🔊 Escuchar</button>
+                <button class="btn btn-back" onclick="app.atras()">⬅ Volver</button>
+                <button class="btn btn-next" onclick="app.siguiente()">Continuar ➡</button>
+            </div>
+        </div>
+
+        <div id="view-examen" class="card">
+            <h2 style="color: var(--primary)">📝 EXAMEN DE NIVEL</h2>
+            <p id="pregunta-txt" style="font-size: 24px; font-weight: bold;"></p>
+            <div id="opciones-ui" style="display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 20px;"></div>
+            <p id="examen-progreso" style="margin-top:20px; font-weight: bold;"></p>
+        </div>
+
+        <div id="view-caligrafia" class="card">
+            <h2>Laboratorio de Escritura ✍️</h2>
+            <p>Dibuja sobre el lienzo siguiendo el orden correcto de los trazos.</p>
+            <div id="cal-pool" class="pool"></div>
+            <div id="cal-display" style="display: none;">
+                <div id="writer-container"></div>
+                <div class="writer-controls">
+                    <button class="btn btn-back" style="background:#3498db" onclick="caligrafia.animar()">▶ Ver Orden</button>
+                    <button class="btn btn-next" onclick="caligrafia.practicar()">✍ Escribir</button>
+                </div>
+                <div id="cal-dir" class="cal-dir"></div>
+            </div>
+        </div>
+
+        <div id="view-oraciones" class="card">
+            <h2>Práctica de Contexto 🔄</h2>
+            <p>Frases generadas con lógica sintáctica real.</p>
+            <div id="fra-pool" class="pool"></div>
+            <div id="fra-display" class="display-frase" style="display: none;">
+                <span class="f-hz" id="f-hz"></span>
+                <span class="f-py" id="f-py"></span>
+                <span class="f-es" id="f-es"></span>
+                <button class="btn btn-next" style="background:var(--accent); color:black; margin-top:15px; width:100%;" id="btn-rand-fra">🔄 Otra variante</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const app = {
+            nivelActual: 0, pasoActual: 0, pregExamen: 0, aciertos: 0, progreso: {},
+
+            init() { 
+                this.cargarProgreso();
+                this.renderNiveles(); 
+            },
+
+            // --- SISTEMA DE AUTOGUARDADO ---
+            guardarProgreso() {
+                localStorage.setItem('chinoElite_v1', JSON.stringify(this.progreso));
+            },
+            cargarProgreso() {
+                const data = localStorage.getItem('chinoElite_v1');
+                if (data) this.progreso = JSON.parse(data);
+            },
+
+            irALecciones() { this.mostrarPantalla('view-inicio'); this.activarTab('t-lec'); },
+            activarTab(id) {
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+            },
+            renderNiveles() {
+                const contenedor = document.getElementById('niveles-ui');
+                contenedor.innerHTML = '';
+                for (let i = 1; i <= 50; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = `nivel-btn ${this.progreso[i] ? 'completado' : ''}`;
+                    btn.innerHTML = `<span><b>Nivel ${i}</b></span> <span>${this.progreso[i] ? '✅' : '🔒'}</span>`;
+                    btn.onclick = () => this.empezarNivel(i);
+                    contenedor.appendChild(btn);
+                }
+            },
+            empezarNivel(n) {
+                this.nivelActual = n; this.pasoActual = 0; 
+                this.mostrarPantalla('view-leccion'); this.actualizarLeccion();
+                this.activarTab('t-lec');
+            },
+            mostrarPantalla(id) {
+                document.querySelectorAll('.card').forEach(c => c.style.display = 'none');
+                document.getElementById(id).style.display = 'block';
+            },
+            actualizarLeccion() {
+                const nivel = baseDeDatos[this.nivelActual];
+                const data = nivel.lecciones[this.pasoActual];
+                document.getElementById('hz-txt').innerText = data.hz;
+                document.getElementById('py-txt').innerText = data.py;
+                document.getElementById('es-txt').innerText = data.es;
+                document.getElementById('info-detalle').innerHTML = `<b>Nivel ${this.nivelActual} - ${nivel.titulo}:</b><br>${data.det}`;
+                document.getElementById('barra').style.width = (((this.pasoActual + 1) / nivel.lecciones.length) * 100) + "%";
+            },
+            siguiente() {
+                if (this.pasoActual < baseDeDatos[this.nivelActual].lecciones.length - 1) {
+                    this.pasoActual++; this.actualizarLeccion();
+                } else this.prepararExamen();
+            },
+            atras() { if (this.pasoActual > 0) { this.pasoActual--; this.actualizarLeccion(); } },
+            reproducirAudio() {
+                const msj = new SpeechSynthesisUtterance(document.getElementById('hz-txt').innerText);
+                msj.lang = 'zh-CN'; msj.rate = 0.8; window.speechSynthesis.speak(msj);
+            },
+            prepararExamen() {
+                this.pregExamen = 0; this.aciertos = 0;
+                this.mostrarPantalla('view-examen'); this.generarPregunta();
+            },
+            generarPregunta() {
+                if (this.pregExamen >= 10) return this.finalizarExamen(); 
+                const nivel = baseDeDatos[this.nivelActual];
+                const correcta = nivel.lecciones[Math.floor(Math.random() * nivel.lecciones.length)];
+                document.getElementById('pregunta-txt').innerText = `¿Significado de "${correcta.hz}"?`;
+                document.getElementById('examen-progreso').innerText = `Pregunta ${this.pregExamen + 1} de 10`;
+                let opciones = [correcta.es];
+                while(opciones.length < 4) {
+                    let f = nivel.lecciones[Math.floor(Math.random() * nivel.lecciones.length)].es;
+                    if(!opciones.includes(f)) opciones.push(f);
+                }
+                opciones.sort(() => Math.random() - 0.5);
+                const ui = document.getElementById('opciones-ui'); ui.innerHTML = '';
+                opciones.forEach(o => {
+                    const b = document.createElement('button'); b.className = 'nivel-btn';
+                    b.style.background = "white"; b.style.color = "var(--dark)";
+                    b.innerText = o;
+                    b.onclick = () => { if(o === correcta.es) this.aciertos++; this.pregExamen++; this.generarPregunta(); };
+                    ui.appendChild(b);
+                });
+            },
+            finalizarExamen() {
+                if(this.aciertos >= 8) { 
+                    alert(`¡Nivel Superado! Tu progreso ha sido guardado.`);
+                    this.progreso[this.nivelActual] = true; 
+                    this.guardarProgreso();
+                    this.renderNiveles();
+                } else alert(`Has obtenido ${this.aciertos}/10. Inténtalo de nuevo.`);
+                this.irALecciones();
+            }
+        };
+
+        const caligrafia = {
+            writer: null,
+            mostrar() {
+                app.mostrarPantalla('view-caligrafia'); app.activarTab('t-cal');
+                const pool = document.getElementById('cal-pool'); pool.innerHTML = '';
+                let hay = false;
+                for (let n in app.progreso) {
+                    baseDeDatos[n].lecciones.forEach(item => {
+                        const s = document.createElement('span'); s.className = 'token';
+                        s.innerText = item.hz; s.onclick = () => this.cargar(item.hz[0]);
+                        pool.appendChild(s); hay = true;
+                    });
+                }
+                if(!hay) pool.innerHTML = "<p>Supera un examen para activar la escritura.</p>";
+            },
+            cargar(char) {
+                document.getElementById('cal-display').style.display = 'block';
+                document.getElementById('writer-container').innerHTML = '';
+                document.getElementById('cal-dir').innerText = "Presiona 'Escribir' para practicar.";
+                this.writer = HanziWriter.create('writer-container', char, {
+                    width: 250, height: 250, padding: 5, strokeColor: '#e74c3c', radicalColor: '#27ae60', showOutline: true
+                });
+            },
+            animar() { if(this.writer) this.writer.animateCharacter(); },
+            practicar() {
+                if(!this.writer) return;
+                document.getElementById('cal-dir').innerText = "Sigue los trazos correctamente.";
+                this.writer.quiz({
+                    onMistake: () => { document.getElementById('cal-dir').innerText = "¡Trazo incorrecto!"; },
+                    onComplete: () => { document.getElementById('cal-dir').innerText = "¡Perfecto! Carácter completado."; }
+                });
+            }
+        };
+
+        const oraciones = {
+            mostrar() {
+                app.mostrarPantalla('view-oraciones'); app.activarTab('t-fra');
+                const pool = document.getElementById('fra-pool'); pool.innerHTML = '';
+                let hay = false;
+                for (let n in app.progreso) {
+                    baseDeDatos[n].lecciones.forEach(item => {
+                        const s = document.createElement('span'); s.className = 'token';
+                        s.innerText = item.hz; s.onclick = () => this.construir(item);
+                        pool.appendChild(s); hay = true;
+                    });
+                }
+                if(!hay) pool.innerHTML = "<p>Supera niveles para desbloquear la práctica.</p>";
+            },
+            construir(item) {
+                document.getElementById('fra-display').style.display = 'block';
+                const sujetos = [{h:"我", p:"Wǒ", e:"Yo"}, {h:"你", p:"Nǐ", e:"Tú"}, {h:"老师", p:"Lǎoshī", e:"El profesor"}];
+                if(app.progreso[26]) sujetos.push({h:"我的毛蜘蛛", p:"Wǒ de máozhīzhū", e:"Mi tarantula (Petunia)"});
+                const adverbios = [{h:"经常", p:"jīngcháng", e:"frecuentemente"}, {h:"在这里", p:"zài zhèlǐ", e:"aquí"}, {h:"喜欢", p:"xǐhuān", e:"gusta"}];
+                const verbos = [{h:"看", p:"kàn", e:"ver"}, {h:"学", p:"xué", e:"estudiar"}, {h:"买", p:"mǎi", e:"comprar"}];
+
+                const s = sujetos[Math.floor(Math.random() * sujetos.length)];
+                const a = adverbios[Math.floor(Math.random() * adverbios.length)];
+                const v = verbos[Math.floor(Math.random() * verbos.length)];
+
+                document.getElementById('f-hz').innerText = `${s.h}${a.h}${v.h}${item.hz}`;
+                document.getElementById('f-py').innerText = `${s.p} ${a.p} ${v.p} ${item.py}`;
+                document.getElementById('f-es').innerText = `${s.e} ${a.e} ${v.e} ${item.es.toLowerCase()}.`;
+                document.getElementById('btn-rand-fra').onclick = () => this.construir(item);
+            }
+        };
+
+        const baseDeDatos = {
+       1: { titulo: "Matemática y Lógica Base", lecciones: [
+                { hz: "零", py: "líng", es: "Cero", det: "Se usa para años y números de teléfono. Pictograma complejo que representaba gotas de lluvia." },
+                { hz: "一", py: "yī", es: "Uno", det: "El inicio. Una sola línea horizontal." },
+                { hz: "二", py: "èr", es: "Dos", det: "Dualidad. El trazo de abajo siempre es más largo." },
+                { hz: "三", py: "sān", es: "Tres", det: "Cielo, Tierra y Humanidad." },
+                { hz: "四", py: "sì", es: "Cuatro", det: "Cuidado: suena parecido a 'muerte'. Evítalo en regalos." },
+                { hz: "五", py: "wǔ", es: "Cinco", det: "Representa los 5 elementos tradicionales." },
+                { hz: "六", py: "liù", es: "Seis", det: "Número de la suerte para los negocios (fluidez)." },
+                { hz: "七", py: "qī", es: "Siete", det: "Simboliza la unión." },
+                { hz: "八", py: "bā", es: "Ocho", det: "¡EL REY! Suena como 'prosperidad'. Muy valioso en China." },
+                { hz: "九", py: "jiǔ", es: "Nueve", det: "Asociado a la longevidad y al Emperador." },
+                { hz: "十", py: "shí", es: "Diez", det: "La base de todo el sistema decimal chino." },
+                { hz: "十一", py: "shí yī", es: "Once", det: "LÓGICA: 10 + 1. Así se forman los números del 11 al 19." },
+                { hz: "二十", py: "èr shí", es: "Veinte", det: "LÓGICA: 2 + 10. Multiplicación (Dos dieces = 20)." },
+                { hz: "二十五", py: "èr shí wǔ", es: "Veinticinco", det: "LÓGICA: 2 (dieces) + 5. (2*10)+5." },
+                { hz: "百", py: "bǎi", es: "Cien", det: "Para 100 se dice 'yī bǎi'. Para 103 se dice 'yī bǎi líng sān'." },
+                { hz: "人", py: "rén", es: "Persona", det: "Pictograma de un hombre caminando." },
+                { hz: "大", py: "dà", es: "Grande", det: "Persona con brazos abiertos." },
+                { hz: "小", py: "xiǎo", es: "Pequeño", det: "Algo dividido en tres partes mínimas." },
+                { hz: "日", py: "rì", es: "Sol / Día", det: "Representa el tiempo y la luz." },
+                { hz: "月", py: "yuè", es: "Luna / Mes", det: "Para decir 'Enero' se dice 'Uno + Mes' (yī yuè)." }
+            ]},
+2: { titulo: "Protocolo y Registro de Cortesía", lecciones: [
+                { hz: "你好", py: "nǐ hǎo", es: "Hola", det: "Estándar. Se usa con amigos y conocidos de tu misma edad." },
+                { hz: "您好", py: "nín hǎo", es: "Hola (Respetuoso)", det: "Uso obligatorio con personas mayores, clientes o figuras de autoridad." },
+                { hz: "早", py: "zǎo", es: "Buen día (Informal)", det: "Versión corta de Zǎoshang hǎo. Úsalo solo con amigos cercanos o colegas de confianza." },
+                { hz: "早上好", py: "zǎoshang hǎo", es: "Buenos días", det: "Saludo matutino completo y educado (6:00 - 10:00 am)." },
+                { hz: "下午好", py: "xiàwǔ hǎo", es: "Buenas tardes", det: "Registro formal para después del mediodía." },
+                { hz: "晚上好", py: "wǎnshang hǎo", es: "Buenas noches (Saludo)", det: "Úsalo al encontrarte con alguien al anochecer." },
+                { hz: "晚安", py: "wǎn'ān", es: "Buenas noches (Despedida)", det: "Para ir a dormir. 'An' significa paz; deseas que duerman tranquilos." },
+                { hz: "谢谢", py: "xièxie", es: "Gracias", det: "General. Úsalo para situaciones cotidianas rápidas." },
+                { hz: "谢谢你", py: "xièxie nǐ", es: "Gracias a ti", det: "Más personal. Al añadir el pronombre, diriges la gratitud directamente a la persona." },
+                { hz: "多谢", py: "duōxiè", es: "Muchas gracias", det: "Literamente 'Mucho-Gracias'. Es un poco más enfático y literario." },
+                { hz: "不客气", py: "bù kèqì", es: "De nada", det: "Respuesta formal. Significa 'No hay necesidad de ser tan cortés'." },
+                { hz: "没事", py: "méi shì", es: "No es nada (Informal)", det: "Literalmente 'No hay asunto'. Se usa mucho con amigos tras un favor pequeño." },
+                { hz: "对不起", py: "duìbuqǐ", es: "Lo siento / Perdón", det: "Para faltas claras. Indica que te sientes avergonzado ante el otro." },
+                { hz: "不好意思", py: "bù hǎoyìsi", es: "Perdón / Disculpe", det: "Cortesía ligera. Para pedir paso, si te equivocas de palabra o te da vergüenza algo." },
+                { hz: "请问", py: "qǐngwèn", es: "Disculpe, una pregunta...", det: "La llave maestra. 'Qing' (por favor) + 'Wen' (preguntar)." },
+                { hz: "麻烦你了", py: "máfan nǐ le", es: "Siento las molestias", det: "Cortesía avanzada. Se dice al pedir un favor que requiere esfuerzo del otro." },
+                { hz: "再见", py: "zàijiàn", es: "Adiós", det: "Formal. 'Zai' (otra vez) + 'Jian' (ver)." },
+                { hz: "拜拜", py: "bàibài", es: "Chao / Bye-bye", det: "Muy común entre jóvenes. Es la adaptación fonética del inglés." },
+                { hz: "慢走", py: "màn zǒu", es: "Vaya con cuidado", det: "Literalmente 'Camine despacio'. Se le dice al invitado cuando se va de tu casa." },
+                { hz: "以后见", py: "yǐhòu jiàn", es: "Nos vemos luego", det: "Para cuando no sabes exactamente cuándo volverás a ver a la persona." }
+            ]},
+3: { titulo: "Identidad, Género y Pluralidad", lecciones: [
+                { hz: "我", py: "wǒ", es: "Yo", det: "Pronombre de primera persona. Inmutable: no cambia si eres hombre o mujer." },
+                { hz: "你", py: "nǐ", es: "Tú", det: "Segunda persona informal. Nota el radical de 'persona' a la izquierda." },
+                { hz: "您", py: "nín", es: "Usted", det: "Cortesía. Es el carácter 'tú' con el corazón debajo. Uso formal." },
+                { hz: "他", py: "tā", es: "Él", det: "Radical de persona (亻). Se usa también como pronombre neutro plural." },
+                { hz: "她", py: "tā", es: "Ella", det: "Radical de mujer (女). Suena igual que 'él', la diferencia es solo escrita." },
+                { hz: "它", py: "tā", es: "Eso / Ello", det: "Para animales u objetos inanimados. Radical de techo o cubierta." },
+                { hz: "们", py: "men", es: "Sufijo de Plural", det: "La clave del plural. Se añade a cualquier pronombre de persona." },
+                { hz: "我们", py: "wǒmen", es: "Nosotros / Nosotras", det: "Yo + Plural. Sin distinción de género." },
+                { hz: "你们", py: "nǐmen", es: "Vosotros / Ustedes", det: "Tú + Plural. Para dirigirse a un grupo." },
+                { hz: "他们", py: "tāmen", es: "Ellos", det: "Él + Plural. Se usa también para grupos mixtos (hombres y mujeres)." },
+                { hz: "她们", py: "tāmen", es: "Ellas", det: "Ella + Plural. Únicamente si el grupo es 100% femenino." },
+                { hz: "是", py: "shì", es: "Ser", det: "Verbo de identidad. No se conjuga: yo soy, tú eres, nosotros somos... siempre es Shì." },
+                { hz: "不", py: "bù", es: "No / Negación", det: "Se coloca antes del verbo. Ej: Bù shì (No ser)." },
+                { hz: "谁", py: "shéi", es: "Quién / Quiénes", det: "Pronombre interrogativo. Se usa para preguntar identidad." },
+                { hz: "哪国人", py: "nǎ guó rén", es: "¿De qué país?", det: "Literalmente: ¿Cuál-País-Persona? Para preguntar nacionalidad." },
+                { hz: "叫", py: "jiào", es: "Llamarse", det: "Verbo para decir el nombre. 'Wǒ jiào...' (Me llamo...)." },
+                { hz: "什么", py: "shénme", es: "Qué", det: "Se usa para preguntar el nombre: 'Nǐ jiào shénme?'" },
+                { hz: "名字", py: "míngzi", es: "Nombre", det: "Literalmente 'Caracteres del nombre'." },
+                { hz: "这", py: "zhè", es: "Este / Esto", det: "Pronombre demostrativo de cercanía." },
+                { hz: "那", py: "nà", es: "Ese / Aquello", det: "Pronombre demostrativo de distancia." }
+            ]},
+4: { titulo: "El Clan Familiar y la Posesión", lecciones: [
+                { hz: "家", py: "jiā", es: "Familia / Casa", det: "Pictograma de un cerdo bajo un techo. Simboliza que un hogar está completo cuando hay sustento." },
+                { hz: "的", py: "de", es: "Partícula Posesiva", det: "La palabra más usada. Poseedor + 的 + Objeto. Ej: Wǒ de māma (Mi mamá)." },
+                { hz: "爸爸", py: "bàba", es: "Papá", det: "Lenguaje coloquial y afectuoso. El que usamos en el día a día." },
+                { hz: "父亲", py: "fùqīn", es: "Padre", det: "Término formal. Se usa en documentos, literatura o para hablar con gran respeto." },
+                { hz: "妈妈", py: "māma", es: "Mamá", det: "Coloquial. Radical mujer + fonética caballo (ma)." },
+                { hz: "母亲", py: "mǔqīn", es: "Madre", det: "Término formal y honorable." },
+                { hz: "哥哥", py: "gēge", es: "Hermano mayor", det: "Figura de respeto. En la mesa y la vida, él tiene prioridad sobre los menores." },
+                { hz: "弟弟", py: "dìdi", es: "Hermano menor", det: "El protegido. Se escribe con un pictograma que recuerda a un arco." },
+                { hz: "姐姐", py: "jiějie", es: "Hermana mayor", det: "Referente femenino de autoridad en el hogar." },
+                { hz: "妹妹", py: "mèimei", es: "Hermana menor", det: "Mujer + el carácter de 'todavía no' (árbol joven)." },
+                { hz: "爷爷", py: "yéye", es: "Abuelo paterno", det: "El padre del padre." },
+                { hz: "奶奶", py: "nǎinai", es: "Abuela paterna", det: "La madre del padre." },
+                { hz: "外公", py: "wàigōng", es: "Abuelo materno", det: "Wài significa 'fuera'. Indica que es la familia de la madre." },
+                { hz: "外婆", py: "wàipó", es: "Abuela materna", det: "La madre de la madre." },
+                { hz: "叔叔", py: "shūshu", es: "Tío", det: "Hermano menor del padre. También se usa para llamar a cualquier hombre mayor." },
+                { hz: "阿姨", py: "āyí", es: "Tía", det: "Hermana de la madre. También se usa para mujeres de la edad de tu madre." },
+                { hz: "有", py: "yǒu", es: "Tener / Haber", det: "Verbo de posesión. No cambia con la persona (yo tengo, nosotros tenemos)." },
+                { hz: "没有", py: "méiyǒu", es: "No tener", det: "REGLA DE ORO: El verbo 'Yǒu' nunca se niega con 'Bù'. Siempre es 'Méiyǒu'." },
+                { hz: "爱", py: "ài", es: "Amar", det: "El centro del carácter contiene el radical de corazón (心)." },
+                { hz: "儿子/女儿", py: "érzi / nǚ'ér", es: "Hijo / Hija", det: "Ér (niño/hijo) y Nǚ (mujer/hija)." }
+            ]},
+5: { titulo: "Gastronomía, Bebidas y Restaurante", lecciones: [
+                { hz: "吃", py: "chī", es: "Comer", det: "Radical de boca (口). Acción de ingerir sólidos." },
+                { hz: "喝", py: "hē", es: "Beber", det: "Acción de ingerir líquidos. También se usa para la sopa." },
+                { hz: "服务员", py: "fúwùyuán", es: "Camarero / Mesero", det: "Literalmente: Personal de servicio. Úsalo para llamar su atención." },
+                { hz: "菜单", py: "càidān", es: "Menú / Carta", det: "Lista de platos. 'Cài' (plato/verdura) + 'Dān' (lista)." },
+                { hz: "米饭", py: "mǐfàn", es: "Arroz cocido", det: "Acompañamiento básico. 'Mǐ' es el grano crudo." },
+                { hz: "面条", py: "miàntiáo", es: "Fideos", det: "Símbolo de longevidad. No los cortes con los palillos." },
+                { hz: "面包", py: "miànbāo", es: "Pan", det: "Literalmente: Envoltorio de harina." },
+                { hz: "猪肉", py: "zhūròu", es: "Carne de cerdo", det: "La carne más común en China. Zhū (cerdo) + Ròu (carne)." },
+                { hz: "牛肉", py: "niúròu", es: "Carne de vaca", det: "Niú (vaca/buey) + Ròu (carne)." },
+                { hz: "鱼", py: "yú", es: "Pescado", det: "Suena igual que 'abundancia'. Plato típico de año nuevo." },
+                { hz: "咖啡", py: "kāfēi", es: "Café", det: "Préstamo fonético del inglés." },
+                { hz: "拿铁", py: "nátiě", es: "Latte / Café con leche", det: "Adaptación de 'Latte'. Es el café con mucha leche." },
+                { hz: "美式咖啡", py: "měishì kāfēi", es: "Café Americano", det: "Café estilo (shì) americano (měi)." },
+                { hz: "牛奶", py: "niúnǎi", es: "Leche", det: "Vaca + Leche materna." },
+                { hz: "水", py: "shuǐ", es: "Agua", det: "Pídela 'rè shuǐ' si la quieres caliente (muy común en China)." },
+                { hz: "茶", py: "chá", es: "Té", det: "El alma de China. Verde, negro, rojo o de flores." },
+                { hz: "啤酒", py: "píjiǔ", es: "Cerveza", det: "Pí (fonética beer) + Jiǔ (alcohol)." },
+                { hz: "白酒", py: "báijiǔ", es: "Licor chino", det: "Licor blanco/transparente. Muy fuerte, hecho de cereales." },
+                { hz: "水果", py: "shuǐguǒ", es: "Fruta", det: "Fruto del agua." },
+                { hz: "苹果", py: "píngguǒ", es: "Manzana", det: "Símbolo de paz." },
+                { hz: "香蕉", py: "xiāngjiāo", es: "Plátano / Banana", det: "Fruta aromática." },
+                { hz: "西瓜", py: "xīguā", es: "Sandía", det: "Melón de occidente." },
+                { hz: "要", py: "yào", es: "Querer / Pedir", det: "Para pedir: 'Wǒ yào...' (Yo quiero/quiero pedir...)." },
+                { hz: "买单", py: "mǎidān", es: "La cuenta, por favor", det: "Acción de pagar el ticket en un restaurante." },
+                { hz: "很好吃", py: "hěn hǎochī", es: "Está muy rico", det: "Hěn (muy) + Hǎo (bueno) + Chī (comer)." }
+            ]},
+6: { titulo: "Geografía, Naciones y Lenguas", lecciones: [
+                { hz: "世界", py: "shìjiè", es: "Mundo", det: "El planeta y su sociedad." },
+                { hz: "洲", py: "zhōu", es: "Continente", det: "Ej: Ou zhōu (Europa), Yà zhōu (Asia)." },
+                { hz: "国", py: "guó", es: "País / Nación", det: "Pictograma: un tesoro o joya protegido por una frontera." },
+                { hz: "省", py: "shěng", es: "Provincia / Comunidad", det: "División administrativa principal." },
+                { hz: "市", py: "shì", es: "Ciudad", det: "Ej: Běijīng shì (Ciudad de Pekín)." },
+                { hz: "小镇", py: "xiǎozhèn", es: "Pueblo / Villa", det: "Literalmente: Pequeña guarnición." },
+                { hz: "哪国人", py: "nǎ guó rén", es: "¿De qué país?", det: "Estructura para preguntar la nacionalidad." },
+                { hz: "中国", py: "Zhōngguó", es: "China", det: "País del Centro. Idioma: Hànyǔ (Chino Han)." },
+                { hz: "西班牙", py: "Xībānyá", es: "España", det: "Fonético. Idioma: Xībānyáyǔ (Español)." },
+                { hz: "加泰罗尼亚", py: "Jiātāiluóníyà", es: "Cataluña", det: "Fonético. Nacionalidad: Jiātāiluóníyà rén (Catalán/a)." },
+                { hz: "墨西哥", py: "Mòxīgē", es: "México", det: "Idioma: Xībānyáyǔ. Persona: Mòxīgē rén." },
+                { hz: "美国", py: "Měiguó", es: "EE.UU.", det: "País Bello. Idioma: Yīngyǔ. Persona: Měiguó rén." },
+                { hz: "法国", py: "Fǎguó", es: "Francia", det: "País de la Ley. Idioma: Fǎyǔ. Persona: Fǎguó rén." },
+                { hz: "德国", py: "Déguó", es: "Alemania", det: "País de la Virtud. Idioma: Déyǔ. Persona: Déguó rén." },
+                { hz: "日本", py: "Rìběn", es: "Japón", det: "Origen del Sol. Idioma: Rìyǔ. Persona: Rìběn rén." },
+                { hz: "英国", py: "Yīngguó", es: "Inglaterra / Reino Unido", det: "País Valiente. Idioma: Yīngyǔ." },
+                { hz: "意大利", py: "Yìdàlì", es: "Italia", det: "Fonético. Idioma: Yìdàlìyǔ." },
+                { hz: "人", py: "rén", es: "Persona (Nacionalidad)", det: "REGLA: Nombre del lugar + Rén = Nacionalidad." },
+                { hz: "语", py: "yǔ", es: "Idioma / Lengua", det: "REGLA: Nombre del lugar + Yǔ = Idioma." },
+                { hz: "说", py: "shuō", es: "Hablar", det: "Verbo de acción lingüística." },
+                { hz: "会", py: "huì", es: "Saber / Ser capaz", det: "Indica una habilidad aprendida (como un idioma)." },
+                { hz: "一点儿", py: "yīdiǎnr", es: "Un poco", det: "Para indicar nivel básico: 'Wǒ huì shuō yīdiǎnr Hànyǔ'." },
+                { hz: "流利", py: "liúlì", es: "Fluido", det: "Hablar con soltura, como el agua que corre." },
+                { hz: "母语", py: "mǔyǔ", es: "Lengua materna", det: "Idioma de la madre/origen." },
+                { hz: "学习", py: "xuéxí", es: "Estudiar / Aprender", det: "El proceso de adquirir conocimiento." }
+            ]},
+7: { titulo: "Cronología, Reloj y Calendario", lecciones: [
+                { hz: "现在", py: "xiànzài", es: "Ahora", det: "Momento presente. 'Xiàn' (aparecer) + 'Zài' (estar)." },
+                { hz: "点", py: "diǎn", es: "Hora (punto)", det: "Se usa para dar la hora exacta. Ej: Sān diǎn (Las 3)." },
+                { hz: "分", py: "fēn", es: "Minuto", det: "Literalmente 'dividir'. Indica los minutos del reloj." },
+                { hz: "秒", py: "miǎo", es: "Segundo", det: "Unidad mínima de tiempo en el reloj." },
+                { hz: "半", py: "bàn", es: "Y media", det: "Se usa después de la hora. Ej: Liǎng diǎn bàn (Las 2 y media)." },
+                { hz: "刻", py: "kè", es: "Y cuarto", det: "Representa 15 minutos. Ej: Yī diǎn yī kè (La 1 y cuarto)." },
+                { hz: "今天", py: "jīntiān", es: "Hoy", det: "El día actual." },
+                { hz: "昨天", py: "zuótiān", es: "Ayer", det: "El día pasado." },
+                { hz: "明天", py: "míngtiān", es: "Mañana", det: "Míng (brillante) + Tiān (día). El día por venir." },
+                { hz: "年", py: "nián", es: "Año", det: "En fechas, se dicen los números uno a uno. Ej: 2024 -> Èr líng èr sì nián." },
+                { hz: "月", py: "yuè", es: "Mes", det: "LÓGICA: Número + 月. Enero (Yīyuè), Febrero (Èryuè), Marzo (Sānyuè)... hasta Diciembre (Shí'èryuè)." },
+                { hz: "号", py: "hào", es: "Día (número)", det: "Se usa para fechas habladas. En escritura formal se usa 'Rì'." },
+                { hz: "星期", py: "xīngqī", es: "Semana", det: "Literalmente 'Periodo de estrellas'." },
+                { hz: "星期一", py: "xīngqīyī", es: "Lunes", det: "Semana 1. El primer día." },
+                { hz: "星期二", py: "xīngqī'èr", es: "Martes", det: "Semana 2." },
+                { hz: "星期三", py: "xīngqī sān", es: "Miércoles", det: "Semana 3." },
+                { hz: "星期四", py: "xīngqī sì", es: "Jueves", det: "Semana 4." },
+                { hz: "星期五", py: "xīngqī wǔ", es: "Viernes", det: "Semana 5." },
+                { hz: "星期六", py: "xīngqī liù", es: "Sábado", det: "Semana 6." },
+                { hz: "星期天", py: "xīngqītiān", es: "Domingo", det: "Día del cielo. También se dice 'Xīngqīrì'." },
+                { hz: "早上", py: "zǎoshang", es: "Mañana (temprano)", det: "Aprox. 6:00 am - 9:00 am." },
+                { hz: "上午", py: "shàngwǔ", es: "Mañana (media)", det: "Aprox. 9:00 am - 12:00 pm." },
+                { hz: "中午", py: "zhōngwǔ", es: "Mediodía", det: "Las 12:00 pm." },
+                { hz: "下午", py: "xiàwǔ", es: "Tarde", det: "Después del mediodía hasta el atardecer." },
+                { hz: "晚上", py: "wǎnshang", es: "Noche", det: "Desde que oscurece hasta la medianoche." },
+                { hz: "什么时候", py: "shénme shíhou", es: "¿Cuándo?", det: "Estructura interrogativa para el tiempo." },
+                { hz: "两点", py: "liǎng diǎn", es: "Las dos (hora)", det: "REGLA: Para la hora '2' se usa 'Liǎng', nunca 'Èr'." },
+                { hz: "差", py: "chà", es: "Menos (para la hora)", det: "Ej: Chà wǔ fēn sān diǎn (Las 3 menos 5)." },
+                { hz: "时间", py: "shíjiān", es: "Tiempo / Duración", det: "El concepto abstracto de tiempo." },
+                { hz: "生日", py: "shēngrì", es: "Cumpleaños", det: "Día de nacimiento." }
+            ]},
+8: { titulo: "Ubicación, Posición y Lugares", lecciones: [
+                { hz: "在", py: "zài", es: "Estar en / Localizado en", det: "Verbo esencial de ubicación. Estructura: Sujeto + 在 + Lugar." },
+                { hz: "哪儿 / 哪里", py: "nǎr / nǎlǐ", es: "¿Dónde?", det: "Interrogativo de lugar. 'Nǎr' es común en el norte (Pekín) y 'Nǎlǐ' en el sur." },
+                { hz: "这里 / 那里", py: "zhèlǐ / nàlǐ", es: "Aquí / Allí", det: "Pronombres demostrativos de lugar. Cercanía vs Distancia." },
+                { hz: "学校", py: "xuéxiào", es: "Escuela", det: "Xué (estudiar) + Xiào (centro/recinto)." },
+                { hz: "饭馆 / 餐厅", py: "fànguǎn / cāntīng", es: "Restaurante", det: "Fànguǎn es más tradicional; Cāntīng es más moderno o formal." },
+                { hz: "商店 / 超市", py: "shāngdiàn / chāoshì", es: "Tienda / Supermercado", det: "Chāoshì significa literalmente 'Súper Mercado'." },
+                { hz: "医院", py: "yīyuàn", es: "Hospital", det: "Yī (medicina) + Yuàn (patio/institución)." },
+                { hz: "火车站", py: "huǒchēzhàn", es: "Estación de tren", det: "Literalmente: Estación del coche de fuego." },
+                { hz: "洗手间 / 厕所", py: "xǐshǒujiān / cèsuǒ", es: "Baño / Aseo", det: "Xǐshǒujiān (sala de lavar manos) es la forma más educada." },
+                { hz: "银行", py: "yínháng", es: "Banco", det: "Yín (plata) + Háng (negocio/fila)." },
+                { hz: "书店", py: "shūdiàn", es: "Librería", det: "Shū (libro) + Diàn (tienda)." },
+                { hz: "上 / 上面", py: "shàng / shàngmiàn", es: "Arriba / Encima", det: "REGLA: Se pone después del objeto. Ej: Zhuōzi shàng (Encima de la mesa)." },
+                { hz: "下 / 下面", py: "xià / xiàmiàn", es: "Abajo / Debajo", det: "Posición inferior." },
+                { hz: "前 / 前面", py: "qián / qiánmiàn", es: "Delante / Frente a", det: "Posición frontal." },
+                { hz: "后 / 后面", py: "hòu / hòumiàn", es: "Detrás", det: "Posición trasera." },
+                { hz: "左 / 左边", py: "zuǒ / zuǒbiān", es: "Izquierda", det: "Lado izquierdo." },
+                { hz: "右 / 右边", py: "yòu / yòubiān", es: "Derecha", det: "Lado derecho." },
+                { hz: "里 / 里面", py: "lǐ / lǐmiàn", es: "Dentro", det: "Interior de un lugar. Ej: Jiā lǐ (En casa)." },
+                { hz: "外 / 外面", py: "wài / wàimiàn", es: "Fuera", det: "Exterior." },
+                { hz: "中间", py: "zhōngjiān", es: "En medio / Entre", det: "Estructura: A 和 B 中间." },
+                { hz: "旁边", py: "pángbiān", es: "Al lado", det: "Cercanía lateral inmediata." },
+                { hz: "对面", py: "duìmiàn", es: "En frente / Al otro lado", det: "Cruzando la calle o cara a cara." },
+                { hz: "附近", py: "fùjìn", es: "Cerca de aquí / Alrededores", det: "Ej: Xuéxiào fùjìn (Cerca de la escuela)." },
+                { hz: "路口", py: "lùkǒu", es: "Intersección / Cruce", det: "Literalmente: Boca de la calle." },
+                { hz: "找", py: "zhǎo", es: "Buscar", det: "Acción de intentar localizar un lugar o persona." }
+            ]},
+9: { titulo: "Verbos de Acción, Movimiento y Transporte", lecciones: [
+                { hz: "去", py: "qù", es: "Ir", det: "Movimiento alejándose del hablante. Estructura: 去 + Lugar." },
+                { hz: "来", py: "lái", es: "Venir", det: "Movimiento hacia el hablante." },
+                { hz: "回", py: "huí", es: "Volver / Regresar", det: "Retornar a un lugar de origen. Ej: Huí jiā (Volver a casa)." },
+                { hz: "走", py: "zǒu", es: "Caminar / Irse", det: "Acción de andar o de abandonar un lugar." },
+                { hz: "开车", py: "kāi chē", es: "Conducir", det: "Kāi (abrir/operar) + Chē (vehículo)." },
+                { hz: "坐", py: "zuò", es: "Ir en / Sentarse", det: "Se usa para transportes donde vas sentado: bus, tren, taxi, avión." },
+                { hz: "骑", py: "qí", es: "Montar", det: "Para transportes que se montan a horcajadas: bicicleta, moto, caballo." },
+                { hz: "出租车", py: "chūzūchē", es: "Taxi", det: "Coche de alquiler." },
+                { hz: "公共汽车", py: "gōnggòng qìchē", es: "Autobús", det: "Coche público de vapor (gas)." },
+                { hz: "地铁", py: "dìtiě", es: "Metro / Subterráneo", det: "Hierro bajo tierra." },
+                { hz: "自行车", py: "zìxíngchē", es: "Bicicleta", det: "Vehículo que camina por sí mismo." },
+                { hz: "看", py: "kàn", es: "Ver / Mirar / Leer", det: "Se usa para ver la tele, leer libros o visitar amigos." },
+                { hz: "听", py: "tīng", es: "Escuchar / Oír", det: "Escuchar música o escuchar al profesor." },
+                { hz: "说话", py: "shuōhuà", es: "Hablar / Charlar", det: "Shuō (decir) + Huà (palabra)." },
+                { hz: "读", py: "dú", es: "Leer en voz alta / Estudiar", det: "Acción académica de lectura." },
+                { hz: "写", py: "xiě", es: "Escribir", det: "Trazar caracteres o letras." },
+                { hz: "做", py: "zuò", es: "Hacer / Realizar", det: "Hacer los deberes (zuò zuòyè) o hacer comida (zuò fàn)." },
+                { hz: "打", py: "dǎ", es: "Golpear / Jugar / Llamar", det: "Verbo comodín: llamar por móvil (dǎ diànhuà) o jugar basket (dǎ lánqiú)." },
+                { hz: "买", py: "mǎi", es: "Comprar", det: "Tono 3. Bajo-sube." },
+                { hz: "卖", py: "mài", es: "Vender", det: "Tono 4. Seco hacia abajo." },
+                { hz: "想", py: "xiǎng", es: "Querer / Pensar / Extrañar", det: "Indica deseo mental o nostalgia por alguien." },
+                { hz: "学习", py: "xuéxí", es: "Estudiar", det: "Proceso de aprendizaje sistemático." },
+                { hz: "工作", py: "gōngzuò", es: "Trabajar", det: "Labor profesional." },
+                { hz: "用", py: "yòng", es: "Usar", det: "Utilizar una herramienta o idioma." },
+                { hz: "等", py: "děng", es: "Esperar", det: "Esperar al bus o a una persona." },
+                { hz: "帮", py: "bāng", es: "Ayudar", det: "Prestar auxilio a alguien." },
+                { hz: "睡觉", py: "shuìjiào", es: "Dormir", det: "Irse a la cama." },
+                { hz: "起床", py: "qǐchuáng", es: "Levantarse", det: "Salir de la cama." },
+                { hz: "给", py: "gěi", es: "Dar", det: "Entregar algo a alguien." },
+                { hz: "介绍", py: "jièshào", es: "Presentar", det: "Dar a conocer a alguien o algo." }
+            ]},
+10: { titulo: "Hogar, Tecnología y Clasificadores", lecciones: [
+                { hz: "桌子", py: "zhuōzi", es: "Mesa", det: "Mueble plano. Clasificador: 张 (zhāng)." },
+                { hz: "椅子", py: "yǐzi", es: "Silla", det: "Asiento. Clasificador: 把 (bǎ) - se usa para objetos con mango o agarre." },
+                { hz: "电脑", py: "diànnǎo", es: "Ordenador", det: "Cerebro (nǎo) eléctrico (diàn). Clasificador: 台 (tái)." },
+                { hz: "电视", py: "diànshì", es: "Televisión", det: "Visión (shì) eléctrica. Clasificador: 台 (tái)." },
+                { hz: "冰箱", py: "bīngxiāng", es: "Nevera / Frigorífico", det: "Caja (xiāng) de hielo (bīng)." },
+                { hz: "空调", py: "kōngtiáo", es: "Aire acondicionado", det: "Ajustador (tiáo) de aire (kōng)." },
+                { hz: "洗衣机", py: "xǐyījī", es: "Lavadora", det: "Máquina (jī) de lavar (xǐ) ropa (yī)." },
+                { hz: "手机", py: "shǒujī", es: "Teléfono móvil", det: "Máquina (jī) de mano (shǒu)." },
+                { hz: "床", py: "chuáng", es: "Cama", det: "Lugar de descanso. Clasificador: 张 (zhāng)." },
+                { hz: "衣服", py: "yīfu", es: "Ropa", det: "Vestimenta en general. Clasificador: 件 (jiàn)." },
+                { hz: "杯子", py: "bēizi", es: "Vaso / Taza", det: "Contenedor de líquidos." },
+                { hz: "书", py: "shū", es: "Libro", det: "Escrito encuadernado. Clasificador: 本 (běn)." },
+                { hz: "钱", py: "qián", es: "Dinero", det: "Valor económico. Clasificador: 块 (kuài)." },
+                { hz: "东西", py: "dōngxi", es: "Cosas / Objetos", det: "Este (dōng) + Oeste (xi). Los objetos que llenan el mundo." },
+                { hz: "灯", py: "dēng", es: "Lámpara / Luz", det: "Objeto que ilumina." },
+                { hz: "钥匙", py: "yàoshi", es: "Llave", det: "Para abrir puertas." },
+                { hz: "坏了", py: "huài le", es: "Está roto / No funciona", det: "Indica mal estado de un objeto. Ej: Diànnǎo huài le." },
+                { hz: "没电了", py: "méi diàn le", es: "Sin batería / Sin luz", det: "Literalmente: No hay electricidad." },
+                { hz: "张", py: "zhāng", es: "Clasificador: Objetos planos", det: "Para mesas, camas, fotos, papeles." },
+                { hz: "把", py: "bǎ", es: "Clasificador: Objetos con agarre", det: "Para sillas, paraguas, cuchillos." },
+                { hz: "台", py: "tái", es: "Clasificador: Aparatos", det: "Para ordenadores, televisores, máquinas." },
+                { hz: "本", py: "běn", es: "Clasificador: Volúmenes", det: "Para libros, revistas, cuadernos." },
+                { hz: "件", py: "jiàn", es: "Clasificador: Asuntos/Ropa", det: "Para camisetas, abrigos o problemas." },
+                { hz: "个", py: "gè", es: "Clasificador: General", det: "Si no conoces el específico, usa este; te entenderán." },
+                { hz: "新", py: "xīn", es: "Nuevo", det: "Opuesto a viejo." },
+                { hz: "旧", py: "jiù", es: "Viejo / Usado", det: "Para objetos (no para personas)." },
+                { hz: "洗", py: "xǐ", es: "Lavar", det: "Lavar la ropa o los platos." },
+                { hz: "打开", py: "dǎkāi", es: "Abrir / Encender", det: "Para cajas o aparatos electrónicos." },
+                { hz: "关上", py: "guānshàng", es: "Cerrar / Apagar", det: "Para puertas o luces." },
+                { hz: "找", py: "zhǎo", es: "Buscar / Encontrar", det: "Ej: Zhǎo yàoshi (Buscar las llaves)." }
+            ]},
+11: { titulo: "Meteorología, Grados y Sensaciones", lecciones: [
+                { hz: "天气", py: "tiānqì", es: "Clima / Tiempo", det: "Literalmente: El 'aire' o 'energía' del cielo." },
+                { hz: "怎么样", py: "zěnmeyàng", es: "¿Qué tal? / ¿Cómo es?", det: "Estructura: Tiānqì zěnmeyàng? (¿Qué tal el clima?)." },
+                { hz: "晴天", py: "qíngtiān", es: "Día soleado", det: "Día despejado con sol (日)." },
+                { hz: "阴天", py: "yīntiān", es: "Día nublado", det: "Cielo cubierto, sin sol visible." },
+                { hz: "多云", py: "duōyún", es: "Muchas nubes", det: "Parcialmente nublado." },
+                { hz: "下雨", py: "xiàyǔ", es: "Llover", det: "Acción: Caer (xià) + Lluvia (yǔ)." },
+                { hz: "下雪", py: "xiàxuě", es: "Nevar", det: "Acción: Caer (xià) + Nieve (xuě)." },
+                { hz: "刮风", py: "guāfēng", es: "Hacer viento", det: "Guā (soplar/raspar) + Fēng (viento)." },
+                { hz: "雷雨", py: "léiyǔ", es: "Tormenta eléctrica", det: "Trueno (léi) + Lluvia." },
+                { hz: "冷", py: "lěng", es: "Frío", det: "Radical de dos gotas (hielo) a la izquierda." },
+                { hz: "热", py: "rè", es: "Calor", det: "Cuatro puntos inferiores que representan fuego (灬)." },
+                { hz: "暖和", py: "nuǎnhuo", es: "Templado / Cálido", det: "Clima agradable, ni frío ni calor." },
+                { hz: "凉快", py: "liángkuai", es: "Fresco", det: "Sensación agradable de alivio tras el calor." },
+                { hz: "太...了", py: "tài...le", es: "Demasiado", det: "Indica exceso subjetivo. Ej: Tài rè le! (¡Qué calor hace!)." },
+                { hz: "非常", py: "fēicháng", es: "Extremadamente", det: "Un grado más alto que 'hěn' (muy)." },
+                { hz: "特别", py: "tèbié", es: "Especialmente", det: "Para resaltar una cualidad sobre las demás." },
+                { hz: "死", py: "sǐ", es: "Morirse de...", det: "Uso coloquial para exagerar. Ej: Lěng sǐ le (Me muero de frío)." },
+                { hz: "春天", py: "chūntiān", es: "Primavera", det: "Estación del renacimiento." },
+                { hz: "夏天", py: "xiàtiān", es: "Verano", det: "Estación de calor intenso." },
+                { hz: "秋天", py: "qiūtiān", es: "Otoño", det: "Estación de la cosecha." },
+                { hz: "冬天", py: "dōngtiān", es: "Invierno", det: "Estación de frío y nieve." },
+                { hz: "度", py: "dù", es: "Grado (temperatura)", det: "Ej: Sān shí dù (30 grados)." },
+                { hz: "空气", py: "kōngqì", es: "Aire", det: "Calidad del aire o atmósfera." },
+                { hz: "打伞", py: "dǎ sǎn", es: "Sostener el paraguas", det: "Acción necesaria cuando 'xiàyǔ'." },
+                { hz: "太阳", py: "tàiyáng", es: "Sol", det: "El astro rey." }
+            ]},
+12: { titulo: "Fisonomía y Atributos Personales", lecciones: [
+                { hz: "长", py: "zhǎng", es: "Crecer / Parecerse", det: "Verbo para describir rasgos. Ej: Zhǎng de gāo (Es alto)." },
+                { hz: "高", py: "gāo", es: "Alto", det: "Pictograma de una torre elevada." },
+                { hz: "矮", py: "ǎi", es: "Bajo", det: "Estatura corta." },
+                { hz: "漂亮", py: "piàoliang", es: "Guapa / Hermosa", det: "Uso general para mujeres, niños, ropa o paisajes." },
+                { hz: "帅", py: "shuài", es: "Guapo / Atractivo", det: "Uso exclusivo para hombres." },
+                { hz: "美", py: "měi", es: "Bello / Belleza", det: "Concepto de belleza ideal. 'Měiguó' es País Bello." },
+                { hz: "可爱", py: "kě'ài", es: "Lindo / Tierno", det: "Kě (capaz) + Ài (amar). Digno de ser amado." },
+                { hz: "胖", py: "pàng", es: "Gordo", det: "Radical de carne (月/肉). No siempre es ofensivo en China." },
+                { hz: "瘦", py: "shòu", es: "Delgado", det: "Radical de estado o enfermedad (疒)." },
+                { hz: "很", py: "hěn", es: "Muy", det: "REGLA: En frases afirmativas simples es obligatorio. Ej: Tā hěn gāo." },
+                { hz: "真", py: "zhēn", es: "De verdad / Realmente", det: "Expresa una exclamación sincera. Ej: Zhēn shuài! (¡Qué guapo!)." },
+                { hz: "眼睛", py: "yǎnjing", es: "Ojos", det: "Radical de ojo (目) duplicado." },
+                { hz: "头发", py: "tóufa", es: "Pelo / Cabello", det: "Específicamente el de la cabeza." },
+                { hz: "长", py: "cháng", es: "Largo", det: "Ojo: Mismo carácter que 'crecer' pero distinto tono y uso." },
+                { hz: "短", py: "duǎn", es: "Corto", det: "Para longitud, no para estatura." },
+                { hz: "黑", py: "hēi", es: "Negro", det: "Color de pelo predominante en China." },
+                { hz: "白", py: "bái", es: "Blanco", det: "Color de piel o pelo canoso." },
+                { hz: "样子", py: "yàngzi", es: "Apariencia / Aspecto", det: "La forma en la que alguien se ve." },
+                { hz: "像", py: "xiàng", es: "Parecerse a", det: "Ej: Tā xiàng tā bàba (Él se parece a su padre)." },
+                { hz: "个子", py: "gèzi", es: "Estatura / Talla", det: "Usado para hablar del tamaño del cuerpo." },
+                { hz: "年纪", py: "niánjì", es: "Edad (de adultos)", det: "Para preguntar: Nín duō dà niánjì? (Usted qué edad tiene?)." },
+                { hz: "年轻", py: "niánqīng", es: "Joven", det: "Nián (año) + Qīng (ligero)." },
+                { hz: "老", py: "lǎo", es: "Viejo / Anciano", det: "Título de respeto en China (como en Lǎoshī)." },
+                { hz: "皮肤", py: "pífū", es: "Piel", det: "El órgano más extenso." },
+                { hz: "还是", py: "háishi", es: "O (interrogativo)", det: "Para preguntar: ¿Es alto o bajo? (Gāo háishi ǎi?)." }
+            ]},
+13: { titulo: "Transporte, Ciudad y Logística de Viaje", lecciones: [
+                { hz: "怎么走", py: "zěnme zǒu", es: "¿Cómo se va?", det: "Estructura para pedir direcciones a pie. Ej: Dìtiězhàn zěnme zǒu?" },
+                { hz: "怎么去", py: "zěnme qù", es: "¿Cómo ir? (transporte)", det: "Pregunta por el medio de transporte ideal para llegar." },
+                { hz: "远", py: "yuǎn", es: "Lejos", det: "Distancia considerable. Se usa con 'hěn' o 'tài'." },
+                { hz: "近", py: "jìn", es: "Cerca", det: "Proximidad física." },
+                { hz: "离", py: "lí", es: "A distancia de", det: "Estructura: A 离 B + Adjetivo. Ej: Wǒ jiā lí xuéxiào hěn jìn (Mi casa está cerca de la escuela)." },
+                { hz: "高铁", py: "gāotiě", es: "Tren de alta velocidad", det: "Gāo (alto) + Tiě (hierro). El orgullo del transporte chino." },
+                { hz: "飞机", py: "fēijī", es: "Avión", det: "Máquina voladora. Para viajes de larga distancia (yuǎn)." },
+                { hz: "出租车", py: "chūzūchē", es: "Taxi", det: "Coche de alquiler. En el norte se dice coloquialmente 'dīdī'." },
+                { hz: "公共汽车", py: "gōnggòng qìchē", es: "Autobús", det: "Transporte público urbano." },
+                { hz: "地铁", py: "dìtiě", es: "Metro", det: "La forma más rápida de moverse en ciudades como Shanghái o Pekín." },
+                { hz: "走路", py: "zǒu lù", es: "Ir caminando", det: "Literalmente: Caminar la calle." },
+                { hz: "票", py: "piào", es: "Billete / Ticket", det: "Clasificador: 张 (zhāng). Ej: Yī zhāng piào (Un billete)." },
+                { hz: "买票", py: "mǎi piào", es: "Comprar el billete", det: "Acción necesaria en estaciones y aeropuertos." },
+                { hz: "单程票", py: "dānchéng piào", es: "Billete de ida", det: "Trayecto único." },
+                { hz: "往返票", py: "wǎngfǎn piào", es: "Billete de ida y vuelta", det: "Trayecto doble." },
+                { hz: "车站", py: "chēzhàn", es: "Parada / Estación", det: "Lugar donde se detienen los vehículos terrestres." },
+                { hz: "机场", py: "jīchǎng", es: "Aeropuerto", det: "Campo de máquinas (aviones)." },
+                { hz: "到", py: "dào", es: "Llegar a / Hasta", det: "Indica el destino final del movimiento." },
+                { hz: "什么时候到", py: "shénme shíhou dào", es: "¿A qué hora llega?", det: "Pregunta vital para controlar el tiempo de viaje." },
+                { hz: "多长时间", py: "duō cháng shíjiān", es: "¿Cuánto tiempo? (duración)", det: "Pregunta por la duración del trayecto." },
+                { hz: "师傅", py: "shīfu", es: "Maestro / Conductor", det: "Forma respetuosa de dirigirse al taxista o conductor de bus." },
+                { hz: "去...怎么走", py: "qù... zěnme zǒu", es: "Para ir a..., ¿cómo se va?", det: "Frase completa para pedir ayuda en la calle." },
+                { hz: "刷卡", py: "shuā kǎ", es: "Pasar la tarjeta", det: "Acción de pagar el bus o metro con tarjeta de transporte." },
+                { hz: "打车", py: "dǎ chē", es: "Pedir un taxi", det: "Acción de parar o solicitar un coche de alquiler." },
+                { hz: "换乘", py: "huànchéng", es: "Transbordo", det: "Cambiar de línea de metro o de autobús." }
+            ]},
+14: { titulo: "Profesiones, Ocio y Ámbito Laboral", lecciones: [
+                { hz: "工作", py: "gōngzuò", es: "Trabajar / Empleo", det: "Verbo y sustantivo. 'Nǐ zuò shénme gōngzuò?' (¿Qué trabajo haces?)." },
+                { hz: "公司", py: "gōngsī", es: "Empresa / Oficina", det: "Lugar donde se gestionan negocios comunes." },
+                { hz: "老板", py: "lǎobǎn", es: "Jefe / Dueño", det: "Literalmente 'Vieja tabla'. Se usa para jefes y dueños de tiendas." },
+                { hz: "经理", py: "jīnglǐ", es: "Gerente / Manager", det: "Persona que administra los asuntos de la empresa." },
+                { hz: "职员", py: "zhíyuán", es: "Empleado / Administrativo", det: "Personal de oficina o staff." },
+                { hz: "医生", py: "yīshēng", es: "Médico", det: "Maestro de medicina. Se le llama 'yīshēng' por respeto." },
+                { hz: "护士", py: "hùshi", es: "Enfermero/a", det: "Persona que cuida y protege la salud." },
+                { hz: "警察", py: "jǐngchá", es: "Policía", det: "Encargado de vigilar e inspeccionar la ley." },
+                { hz: "消防员", py: "xiāofángyuán", es: "Bombero", det: "Literalmente: Personal de prevención y extinción." },
+                { hz: "急救员", py: "jíjiùyuán", es: "Emergencias / Paramédico", det: "Personal de auxilio rápido." },
+                { hz: "老师", py: "lǎoshī", es: "Profesor", det: "Venerable maestro. También usado para expertos en un oficio." },
+                { hz: "学生", py: "xuésheng", es: "Estudiante", det: "Aquel que nace al estudio." },
+                { hz: "司机", py: "sījī", es: "Conductor / Chofer", det: "Encargado de la máquina (automóvil)." },
+                { hz: "售货员", py: "shòuhuòyuán", es: "Dependiente / Vendedor", det: "Persona que vende mercancía en tiendas." },
+                { hz: "服务员", py: "fúwùyuán", es: "Camarero / Staff", det: "Persona que presta servicio en bares o restaurantes." },
+                { hz: "按摩师", py: "ànmóshī", es: "Masajista", det: "Maestro de presionar (àn) y frotar (mó)." },
+                { hz: "美容师", py: "měiróngshī", es: "Esteticien", det: "Maestro de la belleza del rostro." },
+                { hz: "宠物保姆", py: "chǒngwù bǎomǔ", es: "Cuidador de mascotas", det: "Chǒngwù (mascota) + Bǎomǔ (nani/cuidadora)." },
+                { hz: "运动员", py: "yùndòngyuán", es: "Deportista", det: "Miembro del movimiento/deporte." },
+                { hz: "登山者", py: "dēngshānzhě", es: "Escalador", det: "Persona que sube montañas." },
+                { hz: "酒吧", py: "jiǔbā", es: "Bar", det: "Jiǔ (alcohol) + Bā (fonético de Bar)." },
+                { hz: "夜总会", py: "yèzǒnghuì", es: "Discoteca / Club", det: "Reunión general nocturna." },
+                { hz: "忙", py: "máng", es: "Ocupado", det: "Indica carga de trabajo." },
+                { hz: "累", py: "lèi", es: "Cansado", det: "Fatiga física por la labor." },
+                { hz: "赚钱", py: "zhuànqián", es: "Ganar dinero", det: "Zhuàn (lucrar) + Qián (dinero)." },
+                { hz: "面试", py: "miànshì", es: "Entrevista", det: "Prueba cara a cara para un puesto." },
+                { hz: "失业", py: "shīyè", es: "Desempleado", det: "Perder la profesión." },
+                { hz: "退休", py: "tuìxiū", es: "Jubilado", det: "Retirarse para descansar." },
+                { hz: "在...工作", py: "zài... gōngzuò", es: "Trabajar en...", det: "Estructura: Wǒ zài yínháng gōngzuò (Trabajo en un banco)." },
+                { hz: "下班", py: "xiàbān", es: "Salir del trabajo", det: "Terminar el turno laboral." }
+            ]},
+15: { titulo: "Salud, Anatomía y Atención Médica Total", lecciones: [
+                // --- SECCIÓN 1: ANATOMÍA EXTERNA (CABEZA A PIES) ---
+                { hz: "身体", py: "shēntǐ", es: "Cuerpo / Salud", det: "El organismo completo y su estado general." },
+                { hz: "头", py: "tóu", es: "Cabeza", det: "Parte superior. Se usa para formar 'Tóuténg' (dolor de cabeza)." },
+                { hz: "脸", py: "liǎn", es: "Cara / Rostro", det: "Donde residen las facciones." },
+                { hz: "眼睛", py: "yǎnjīng", es: "Ojos", det: "Órgano de la visión. Radical 目 (ojo) duplicado." },
+                { hz: "耳朵", py: "ěrduo", es: "Orejas", det: "Órgano de la audición." },
+                { hz: "鼻子", py: "bízi", es: "Nariz", det: "Órgano del olfato." },
+                { hz: "嘴巴", py: "zuǐba", es: "Boca", det: "Para comer (chī) y hablar (shuōhuà)." },
+                { hz: "牙齿", py: "yáchǐ", es: "Dientes", det: "Estructura ósea bucal. 'Yáténg' es dolor de muelas." },
+                { hz: "脖子", py: "bózi", es: "Cuello", det: "Conexión vital entre cabeza y tronco." },
+                { hz: "肩膀", py: "jiānbǎng", es: "Hombros", det: "Zona superior de carga del tronco." },
+                { hz: "胳膊", py: "gēbo", es: "Brazo", det: "Extremidad superior." },
+                { hz: "手", py: "shǒu", es: "Mano", det: "Pictograma de una mano con cinco dedos." },
+                { hz: "背", py: "bèi", es: "Espalda", det: "Parte posterior. 'Bèiténg' es dolor de espalda." },
+                { hz: "胸", py: "xiōng", es: "Pecho", det: "Zona frontal superior." },
+                { hz: "肚子", py: "dùzi", es: "Barriga / Abdomen", det: "Zona externa del estómago." },
+                { hz: "腰", py: "yāo", es: "Cintura / Zona Lumbar", det: "Punto central de equilibrio en medicina china." },
+                { hz: "腿", py: "tuǐ", es: "Pierna", det: "Extremidad inferior." },
+                { hz: "脚", py: "jiǎo", es: "Pie", det: "Base del cuerpo humano." },
+
+                // --- SECCIÓN 2: ESTRUCTURA INTERNA (ÓRGANOS, HUESOS Y MÚSCULOS) ---
+                { hz: "骨头", py: "gǔtou", es: "Hueso", det: "Estructura rígida. 'Gǔzhé' es fractura ósea." },
+                { hz: "肌肉", py: "jīròu", es: "Músculo", det: "Literalmente 'Carne de tendón'." },
+                { hz: "心脏", py: "xīnzàng", es: "Corazón", det: "Órgano motor de la sangre." },
+                { hz: "肺", py: "fèi", es: "Pulmones", det: "Órgano de la respiración." },
+                { hz: "胃", py: "wèi", es: "Estómago (Órgano)", det: "Diferente de 'Dùzi' (barriga). Es el órgano digestivo." },
+                { hz: "血 / 血液", py: "xuè / xuèyè", es: "Sangre", det: "Fluido vital. Gota en un recipiente." },
+
+                // --- SECCIÓN 3: SÍNTOMAS, ENFERMEDADES Y MALESTAR ---
+                { hz: "疼 / 痛", py: "téng / tòng", es: "Dolor", det: "Téng: agudo/común. Tòng: profundo/emocional." },
+                { hz: "舒服", py: "shūfu", es: "Bien / Cómodo", det: "Negación: 'Bù shūfu' (Me siento mal)." },
+                { hz: "生病", py: "shēngbìng", es: "Enfermar", det: "Nacer enfermedad." },
+                { hz: "感冒", py: "gǎnmào", es: "Resfriado / Gripe", det: "Malestar viral común." },
+                { hz: "发烧", py: "fāshāo", es: "Tener fiebre", det: "Emitir calor corporal." },
+                { hz: "咳嗽", py: "késou", es: "Tos / Toser", det: "Afección de garganta y pulmón." },
+                { hz: "拉肚子", py: "lā dùzi", es: "Diarrea", det: "Literalmente 'arrastrar el estómago'." },
+                { hz: "月经", py: "yuèjīng", es: "Menstruación / Periodo", det: "El ciclo mensual femenino." },
+                { hz: "过敏", py: "guòmǐn", es: "Alergia", det: "Reacción exagerada del sistema inmune." },
+                { hz: "慢性的", py: "mànxìng de", es: "Crónico", det: "Lento; de larga duración." },
+                { hz: "急性", py: "jíxìng", es: "Agudo / Repentino", det: "Urgente; de golpe." },
+
+                // --- SECCIÓN 4: ATENCIÓN MÉDICA Y CURACIÓN ---
+                { hz: "药", py: "yào", es: "Medicina", det: "Radical de hierba (艹). Clasificador: 片 (piàn) para pastillas." },
+                { hz: "吃药", py: "chīyào", es: "Tomar medicina", det: "REGLA: En chino la medicina siempre se 'come'." },
+                { hz: "医生 / 挂号", py: "yīshēng / guàhào", es: "Médico / Registrarse", det: "Guàhào es el primer paso en un hospital chino." },
+                { hz: "医院", py: "yīyuàn", es: "Hospital", det: "Establecimiento de salud." },
+                { hz: "检查", py: "jiǎnchá", es: "Chequeo / Examen", det: "Revisión médica profesional." },
+                { hz: "打针", py: "dǎzhēn", es: "Poner inyección", det: "Golpear (dǎ) la aguja (zhēn)." },
+                { hz: "手术", py: "shǒushù", es: "Cirugía", det: "Técnica manual médica." },
+                { hz: "治好", py: "zhìhǎo", es: "Curar / Sanar", det: "Resultado de un tratamiento exitoso." },
+                { hz: "休息", py: "xiūxi", es: "Descansar", det: "Pausa necesaria para la recuperación." },
+                { hz: "健康", py: "jiànkāng", es: "Salud / Saludable", det: "El objetivo final del bienestar." }
+            ]},
+16: { titulo: "Ecosistema Digital y Redes Sociales", lecciones: [
+                // --- DISPOSITIVOS Y ACCESO ---
+                { hz: "手机", py: "shǒujī", es: "Teléfono móvil", det: "Literalmente: Máquina (jī) de mano (shǒu)." },
+                { hz: "电脑", py: "diànnǎo", es: "Ordenador", det: "Cerebro eléctrico. Imprescindible para el trabajo." },
+                { hz: "上网", py: "shàngwǎng", es: "Navegar / Estar online", det: "Literalmente: Subir a la red (wǎng)." },
+                { hz: "无线网", py: "wúxiànwǎng", es: "Wi-Fi", det: "Literalmente: Red sin cables. También se dice 'Wāifāi'." },
+                { hz: "密码", py: "mìmǎ", es: "Contraseña", det: "Código (mǎ) secreto (mì)." },
+                
+                // --- APLICACIONES Y REDES (CHINA Y OCCIDENTE) ---
+                { hz: "微信", py: "Wēixìn", es: "WeChat", det: "Micro-mensaje. La app total en China: pagos, chat y servicios." },
+                { hz: "抖音", py: "Dǒuyīn", es: "TikTok (Versión China)", det: "Sonido (yīn) vibrante (dǒu)." },
+                { hz: "支付宝", py: "Zhīfùbǎo", es: "Alipay", det: "Tesoro de pago. Vital para pagar cualquier cosa en China." },
+                { hz: "瓦次普", py: "Wǎcìpǔ", es: "WhatsApp", det: "Adaptación fonética común de la aplicación." },
+                { hz: "脸书", py: "Liǎnshū", es: "Facebook", det: "Traducción literal: Libro (shū) de caras (liǎn)." },
+                { hz: "照片墙", py: "Zhàopiànqiáng", es: "Instagram", det: "Traducción literal: Pared (qiáng) de fotos (zhàopiàn)." },
+                
+                // --- FUNCIONES DE COMUNICACIÓN ---
+                { hz: "发", py: "fā", es: "Enviar / Publicar", det: "Enviar un mensaje (fā xìnxī) o publicar un post." },
+                { hz: "消息 / 信息", py: "xiāoxi / xìnxī", es: "Mensaje / Información", det: "Cualquier texto recibido por chat." },
+                { hz: "打电话", py: "dǎ diànhuà", es: "Llamar por teléfono", det: "Golpear el habla eléctrica." },
+                { hz: "视频通话", py: "shìpín tōnghuà", es: "Videollamada", det: "Comunicación (huà) por video (shìpín)." },
+                { hz: "语音消息", py: "yǔyīn xiāoxi", es: "Mensaje de voz", det: "Mensajes de audio, extremadamente populares en China." },
+                { hz: "表情包", py: "biǎoqíngbāo", es: "Sticker / Emoji / Meme", det: "Paquete (bāo) de expresiones (biǎoqíng). Vital en la cultura de chat china." },
+                { hz: "照片", py: "zhàopiàn", es: "Foto", det: "Imagen digital o impresa." },
+                { hz: "朋友圈", py: "péngyouquān", es: "Momentos (WeChat)", det: "Círculo (quān) de amigos (péngyou). El 'muro' de WeChat." },
+                { hz: "关注", py: "guānzhù", es: "Seguir / Seguidor", det: "Seguir a alguien en una red social." },
+                { hz: "点赞", py: "diǎnzàn", es: "Dar 'Like' / Me gusta", det: "Apuntar (diǎn) al elogio (zàn)." },
+                
+                // --- ACCIONES TÉCNICAS ---
+                { hz: "下载", py: "xiàzài", es: "Descargar", det: "Cargar (zài) hacia abajo (xià)." },
+                { hz: "软件 / App", py: "ruǎnjiàn", es: "Software / Aplicación", det: "Literalmente: Pieza blanda." },
+                { hz: "二维码", py: "èrvéimǎ", es: "Código QR", det: "Código de dos dimensiones. Se usa para todo en China." },
+                { hz: "扫一扫", py: "sǎo yī sǎo", es: "Escanear (QR)", det: "Acción de escanear con la cámara." },
+                { hz: "找", py: "zhǎo", es: "Buscar", det: "Localizar un contacto o información." },
+                { hz: "充电", py: "chōngdiàn", es: "Cargar batería", det: "Llenar (chōng) de electricidad (diàn)." },
+                { hz: "信号", py: "xìnhào", es: "Señal / Cobertura", det: "Ej: Méi xìnhào (No hay cobertura)." },
+                { hz: "拉黑", py: "lāhēi", es: "Bloquear a alguien", det: "Literalmente: Arrastrar al negro (lista negra)." },
+                { hz: "分享", py: "fēnxiǎng", es: "Compartir", det: "Repartir (fēn) el disfrute (xiǎng)." }
+            ]},
+17: { titulo: "Ocio, Juegos de Mesa y Vida Cotidiana", lecciones: [
+                // --- VIDA SOCIAL COTIDIANA ---
+                { hz: "爱好", py: "àihào", es: "Hobby / Afición", det: "Lo que te gusta hacer en tu tiempo libre." },
+                { hz: "逛街", py: "guàngjiē", es: "Pasear / Vitrinear", det: "Pasear por las calles mirando tiendas sin rumbo fijo." },
+                { hz: "散步", py: "sànbù", es: "Dar un paseo", det: "Caminar relajadamente, usualmente después de comer." },
+                { hz: "聚会", py: "jùhuì", es: "Reunión / Fiesta", det: "Juntarse con amigos o familia." },
+                { hz: "聊天儿", py: "liáotiānr", es: "Charlar / Conversar", det: "Hablar de cosas triviales con alguien." },
+                { hz: "喝一杯", py: "hē yì bēi", es: "Tomar una copa/algo", det: "Literalmente: Beber un vaso." },
+                { hz: "看书", py: "kànshū", es: "Leer un libro", det: "Actividad tranquila en casa." },
+                { hz: "休息", py: "xiūxi", es: "Descansar / Relax", det: "No hacer nada para recuperar energías." },
+
+                // --- JUEGOS DE MESA Y ESTRATEGIA ---
+                { hz: "打麻将", py: "dǎ májiàng", es: "Jugar Mahjong", det: "El juego social número 1 en China. Requiere 4 personas." },
+                { hz: "打牌", py: "dǎpái", es: "Jugar cartas / naipes", det: "Muy común en parques y casas." },
+                { hz: "下棋", py: "xiàqí", es: "Jugar ajedrez / Go", det: "Xià (bajar pieza). Puede ser ajedrez chino (Xiàngqí) o Go (Wéiqí)." },
+                { hz: "桌游", py: "zhuōyóu", es: "Juegos de mesa modernos", det: "Abreviación de 'Zhuōshàng yóuxì'." },
+                { hz: "骰子", py: "shǎizi", es: "Dados", det: "Muy usados en bares para juegos de azar." },
+                { hz: "拼图", py: "pīntú", es: "Rompecabezas / Puzle", det: "Armar una imagen uniendo piezas." },
+
+                // --- ENTRETENIMIENTO Y CULTURA ---
+                { hz: "唱歌", py: "chànggē", es: "Cantar (KTV)", det: "La actividad favorita para celebrar cumpleaños o eventos." },
+                { hz: "看电影", py: "kàn diànyǐng", es: "Ver una película", det: "Ir al cine o ver Netflix." },
+                { hz: "刷视频", py: "shuā shìpín", es: "Ver videos cortos", det: "Hacer 'scroll' en TikTok o Reels." },
+                { hz: "打游戏", py: "dǎ yóuxì", es: "Jugar videojuegos", det: "Ya sea en móvil, consola o PC." },
+                { hz: "网购", py: "wǎnggòu", es: "Comprar online", det: "Considerado un hobby por la rapidez de las apps en China." },
+
+                // --- DEPORTE Y MOVIMIENTO (ESENCIAL) ---
+                { hz: "运动", py: "yùndòng", es: "Hacer deporte", det: "Cualquier actividad física." },
+                { hz: "打球", py: "dǎqiú", es: "Jugar pelota (manos)", det: "Baloncesto, tenis, bádminton." },
+                { hz: "踢足球", py: "tī zúqiú", es: "Jugar fútbol", det: "Patear la pelota." },
+                { hz: "游泳", py: "yóuyǒng", es: "Nadar", det: "Ir a la piscina o playa." },
+                { hz: "健身", py: "jiànshēn", es: "Gimnasio / Fitness", det: "Entrenamiento de fuerza o cardio." },
+
+                // --- ESTADOS Y RESULTADOS ---
+                { hz: "有意思", py: "yǒu yìsi", es: "Interesante / Divertido", det: "Cuando algo te gusta o te entretiene." },
+                { hz: "没意思", py: "méi yìsi", es: "Aburrido", det: "Cuando algo no tiene gracia." },
+                { hz: "赢", py: "yíng", es: "Ganar", det: "Victoria en un juego o partido." },
+                { hz: "输", py: "shū", es: "Perder", det: "Derrota." },
+                { hz: "周末", py: "zhōumò", es: "Fin de semana", det: "El momento ideal para los hobbies." },
+                { hz: "参加", py: "cānjiā", es: "Participar / Unirse", det: "Apuntarse a una actividad o grupo." }
+            ]},
+18: { titulo: "Servicios Urbanos, Compras y Transacciones", lecciones: [
+                // --- LUGARES DE SERVICIOS ---
+                { hz: "银行", py: "yínháng", es: "Banco", det: "Lugar para trámites financieros. 'Yín' (plata)." },
+                { hz: "超市", py: "chāoshì", es: "Supermercado", det: "Chāo (Súper) + Shì (Mercado)." },
+                { hz: "便利店", py: "biànlìdiàn", es: "Tienda de conveniencia", det: "Tiendas 24h como 7-Eleven o FamilyMart." },
+                { hz: "电影院", py: "diànyǐngyuàn", es: "Cine", det: "Establecimiento de películas (sombras eléctricas)." },
+                { hz: "公园", py: "gōngyuán", es: "Parque", det: "Espacio público verde." },
+                { hz: "宾馆 / 酒店", py: "bīnguǎn / jiǔdiàn", es: "Hotel", det: "Jiǔdiàn suele referirse a hoteles de mayor categoría." },
+                { hz: "邮局", py: "yóujú", es: "Oficina de correos", det: "Para enviar cartas o paquetes." },
+                { hz: "药店", py: "yàodiàn", es: "Farmacia", det: "Tienda de medicinas." },
+
+                // --- DINERO Y PAGOS (CULTURA CHINA) ---
+                { hz: "钱", py: "qián", es: "Dinero", det: "Concepto general de moneda." },
+                { hz: "现金", py: "xiànjīn", es: "Efectivo", det: "Oro actual. Cada vez menos usado en China." },
+                { hz: "扫码支付", py: "sǎomǎ zhīfù", es: "Pagar con QR", det: "La forma de pago estándar vía WeChat o Alipay." },
+                { hz: "刷卡", py: "shuā kǎ", es: "Pagar con tarjeta", det: "Pasar la tarjeta por el lector." },
+                { hz: "换钱", py: "huàn qián", es: "Cambiar dinero", det: "Divisa extranjera a Yuanes (RMB)." },
+                { hz: "取钱", py: "qǔ qián", es: "Sacar dinero", det: "Retirar efectivo de un cajero (ATM)." },
+
+                // --- COMPRAS Y REGATEO ---
+                { hz: "买东西", py: "mǎi dōngxi", es: "Ir de compras", det: "Comprar objetos/cosas." },
+                { hz: "多少钱", py: "duōshao qián", es: "¿Cuánto cuesta?", det: "La pregunta básica en cualquier comercio." },
+                { hz: "太贵了", py: "tài guì le", es: "Es demasiado caro", det: "Frase clave para iniciar un regateo." },
+                { hz: "便宜点儿", py: "piányi diǎnr", es: "Más barato, por favor", det: "Petición directa de descuento." },
+                { hz: "打折", py: "dǎzhé", es: "Tener descuento", det: "Ojo: '8 zhé' significa 20% de descuento (pagas el 80%)." },
+                { hz: "免费", py: "miǎnfèi", es: "Gratis", det: "Libre de coste." },
+
+                // --- TRÁMITES Y LOGÍSTICA ---
+                { hz: "服务员", py: "fúwùyuán", es: "Personal de servicio", det: "Camareros, recepcionistas, etc." },
+                { hz: "地图", py: "dìtú", es: "Mapa", det: "Indispensable para no perderse." },
+                { hz: "票", py: "piào", es: "Ticket / Entrada", det: "Para el cine, bus o museos." },
+                { hz: "等", py: "děng", es: "Esperar", det: "Hacer cola o esperar turno." },
+                { hz: "快递", py: "kuàidì", es: "Envío express / Mensajería", det: "El sistema de envíos más eficiente del mundo (SF, Meituan)." },
+                { hz: "外卖", py: "wàimài", es: "Comida a domicilio", det: "Pedir comida por App." },
+                { hz: "取", py: "qǔ", es: "Recoger / Tomar", det: "Recoger un paquete o las llaves." },
+                { hz: "办", py: "bàn", es: "Hacer / Tramitar", det: "Bàn kǎ (Hacerse una tarjeta), Bàn rùzhù (Hacer el Check-in)." },
+                { hz: "换", py: "huàn", es: "Cambiar / Canjear", det: "Cambiar un producto o moneda." },
+                { hz: "签字", py: "qiānzì", es: "Firmar", det: "Poner la firma en un documento o recibo." }
+            ]},
+19: { titulo: "El Arte de Contar y Medir", lecciones: [
+                // --- CLASIFICADORES ESENCIALES (REGLA: NÚMERO + CLASIF. + OBJETO) ---
+                { hz: "个", py: "gè", es: "Clasificador General", det: "El comodín. Úsalo para personas, frutas y casi cualquier cosa si olvidas el específico." },
+                { hz: "本", py: "běn", es: "Clasificador: Volúmenes", det: "Para libros (shū), revistas o diccionarios. Literalmente 'raíz/origen'." },
+                { hz: "件", py: "jiàn", es: "Clasificador: Ropa / Asuntos", det: "Para camisetas, abrigos y también para problemas o regalos." },
+                { hz: "把", py: "bǎ", es: "Clasificador: Agarre", det: "Para objetos que se agarran con la mano: sillas, paraguas, cuchillos, llaves." },
+                { hz: "张", py: "zhāng", es: "Clasificador: Planos", det: "Para objetos extendidos: mesas, camas, papeles, fotos, billetes." },
+                { hz: "位", py: "wèi", es: "Clasificador: Respeto", det: "Para personas de forma educada (un cliente, un profesor, un médico)." },
+                { hz: "只", py: "zhī", es: "Clasificador: Animales pequeños", det: "Para pájaros, gatos, perros... ¡y también para Petunia (tarántulas)!" },
+                { hz: "条", py: "tiáo", es: "Clasificador: Alargados", det: "Para cosas largas y flexibles: peces, pantalones, ríos, perros grandes." },
+                { hz: "杯", py: "bēi", es: "Vaso / Taza de...", det: "Para líquidos servidos: Yī bēi kāfēi (una taza de café)." },
+                { hz: "瓶", py: "píng", es: "Botella de...", det: "Liǎng píng píjiǔ (dos botellas de cerveza)." },
+
+                // --- UNIDADES DE MEDIDA Y PESO ---
+                { hz: "块", py: "kuài", es: "Trozo / Moneda (Coloquial)", det: "Unidad básica de dinero (Yuan) y también para pasteles o jabón." },
+                { hz: "毛", py: "máo", es: "Céntimos (Coloquial)", det: "La décima parte de un Kuai." },
+                { hz: "斤", py: "jīn", es: "Jin (500g)", det: "¡CUIDADO! En China los mercados pesan en Jins (medio kilo), no en kilos." },
+                { hz: "公斤", py: "gōngjīn", es: "Kilogramo", det: "La unidad internacional de mil gramos." },
+                { hz: "米", py: "mǐ", es: "Metro", det: "Unidad de longitud." },
+                { hz: "公里", py: "gōnglǐ", es: "Kilómetro", det: "Para distancias en carretera." },
+
+                // --- EXPRESIONES DE CANTIDAD ---
+                { hz: "多", py: "duō", es: "Mucho / Más", det: "Gran cantidad. También se usa para preguntar: 'Duō dà?' (¿Qué tamaño?)." },
+                { hz: "少", py: "shǎo", es: "Poco / Menos", det: "Escasa cantidad." },
+                { hz: "一些", py: "yìxiē", es: "Algunos / Unos cuantos", det: "Indica un plural indefinido. Ej: Yìxiē dōngxi (algunas cosas)." },
+                { hz: "一共", py: "yīgòng", es: "En total", det: "Para preguntar el precio final: Yīgòng duōshao qián?" },
+                { hz: "一半", py: "yíbàn", es: "La mitad", det: "Ej: Yíbàn píngguǒ (media manzana)." },
+                { hz: "双", py: "shuāng", es: "Par", det: "Para cosas que vienen de dos en dos: zapatos, palillos (kuàizi)." },
+                { hz: "点儿", py: "diǎnr", es: "Un poquito", det: "Se añade al final. Ej: Piányi diǎnr (un poco más barato)." },
+                { hz: "够了", py: "gòu le", es: "Suficiente / Basta", det: "Para cuando te sirven comida o pides algo." },
+                { hz: "两", py: "liǎng", es: "Dos (para contar)", det: "REGLA DE ORO: Siempre usa 'Liǎng' antes de un clasificador, nunca 'Èr'." }
+            ]},
+20: { titulo: "Navegación, Orientación y Puntos Cardinales", lecciones: [
+                // --- POSICIÓN RELATIVA ---
+                { hz: "左边", py: "zuǒbiān", es: "Izquierda", det: "Lado izquierdo." },
+                { hz: "右边", py: "yòubiān", es: "Derecha", det: "Lado derecho." },
+                { hz: "前面", py: "qiánmiàn", es: "Delante / Frente a", det: "Posición frontal." },
+                { hz: "后面", py: "hòumiàn", es: "Detrás / A la espalda", det: "Posición trasera." },
+                { hz: "旁边", py: "pángbiān", es: "Al lado / Lateral", det: "Cercanía inmediata." },
+                { hz: "中间", py: "zhōngjiān", es: "En medio / Entre", det: "Estructura: A 和 B 中间." },
+                { hz: "对面", py: "duìmiàn", es: "En frente / Al otro lado", det: "Cruzando la calle o cara a cara." },
+                { hz: "里 / 里面", py: "lǐ / lǐmiàn", es: "Dentro / Interior", det: "Uso: Lugar + 里面." },
+                { hz: "外 / 外面", py: "wài / wàimiàn", es: "Fuera / Exterior", det: "Fuera de un recinto." },
+
+                // --- MOVIMIENTO E INDICACIONES ---
+                { hz: "向 / 往", py: "xiàng / wǎng", es: "Hacia", det: "Preposiciones de dirección. Ej: Wǎng zuǒ guǎi (Gira hacia la izquierda)." },
+                { hz: "一直走", py: "yīzhí zǒu", es: "Todo recto / Sin parar", det: "Continuar por el mismo camino." },
+                { hz: "拐 / 转", py: "guǎi / zhuǎn", es: "Girar / Doblar", det: "Cambiar de dirección en una esquina." },
+                { hz: "路口", py: "lùkǒu", es: "Cruce / Intersección", det: "Literalmente: Boca de la calle." },
+                { hz: "红绿灯", py: "hónglǜdēng", es: "Semáforo", det: "Luz roja y verde." },
+                { hz: "过", py: "guò", es: "Cruzar / Pasar", det: "Ej: Guò mǎlù (Cruzar la calle)." },
+                { hz: "马路", py: "mǎlù", es: "Calzada / Carretera", det: "Literalmente: Camino de caballos." },
+                { hz: "桥", py: "qiáo", es: "Puente", det: "Estructura sobre río o vía." },
+
+                // --- PUNTOS CARDINALES (FUNDAMENTALES EN CHINA) ---
+                { hz: "北", py: "běi", es: "Norte", det: "Como en Běijīng (Capital del Norte)." },
+                { hz: "南", py: "nán", es: "Sur", det: "Como en Nánjīng (Capital del Sur)." },
+                { hz: "东", py: "dōng", es: "Este", det: "Como en Guǎngdōng." },
+                { hz: "西", py: "xī", es: "Oeste", det: "Como en Xī'ān." },
+                { hz: "方向", py: "fāngxiàng", es: "Dirección / Rumbo", det: "Orientación en el mapa." },
+
+                // --- PREGUNTAR Y LOCALIZAR ---
+                { hz: "迷路", py: "mílù", es: "Estar perdido", det: "Perder el camino." },
+                { hz: "找", py: "zhǎo", es: "Buscar", det: "Intentar encontrar una dirección." },
+                { hz: "发现", py: "fāxiàn", es: "Encontrar / Descubrir", det: "Localizar lo buscado." },
+                { hz: "离...远吗", py: "lí... yuǎn ma", es: "¿Está lejos de...?", det: "Estructura de distancia fundamental." },
+                { hz: "分钟", py: "fēnzhōng", es: "Minuto (duración)", det: "Ej: Zǒu lù shí fēnzhōng (10 min caminando)." },
+                { hz: "从", py: "cóng", es: "Desde", det: "Punto de origen." },
+                { hz: "到", py: "dào", es: "Hasta / Llegar", det: "Punto de destino." },
+                { hz: "就在那儿", py: "jiù zài nàr", es: "Está justo ahí", det: "Confirmación de llegada." }
+            ]},
+21: { titulo: "Compras, Moda y Regateo", lecciones: [
+                { hz: "买", py: "mǎi", es: "Comprar", det: "Tono 3. Curva descendente-ascendente." },
+                { hz: "卖", py: "mài", es: "Vender", det: "Tono 4. Seco hacia abajo. (Nota el trazo '+' arriba que lo diferencia de 'comprar')." },
+                { hz: "贵", py: "guì", es: "Caro", det: "Estructura: Tài guì le (Demasiado caro)." },
+                { hz: "便宜", py: "piányi", es: "Barato", det: "Úsalo para pedir descuento: Piányi diǎnr (Más barato)." },
+                { hz: "找钱", py: "zhǎoqián", es: "Dar cambio", det: "Literalmente: Buscar dinero (el que sobra)." },
+                { hz: "现金", py: "xiànjīn", es: "Efectivo", det: "Dinero físico (oro actual)." },
+                { hz: "打折", py: "dǎzhé", es: "Descuento", det: "LÓGICA INVERSA: '8 zhé' significa que pagas el 80% (20% dto)." },
+                { hz: "刷卡", py: "shuākǎ", es: "Pasar tarjeta", det: "Cepillar (shuā) la tarjeta (kǎ)." },
+                { hz: "试一下", py: "shì yīxià", es: "Probarse (ropa)", det: "Intentar un poco. Úsalo en el probador." },
+                { hz: "大小", py: "dàxiǎo", es: "Talla / Tamaño", det: "Grande + Pequeño." },
+                { hz: "合适", py: "héshì", es: "Quedar bien / Adecuado", det: "Para cuando la ropa te queda perfecta." },
+                { hz: "衬衫", py: "chènshān", es: "Camisa", det: "Clasificador: 件 (jiàn)." },
+                { hz: "裤子", py: "kùzi", es: "Pantalones", det: "Clasificador: 条 (tiáo) - para cosas alargadas." },
+                { hz: "鞋", py: "xié", es: "Zapatos", det: "Clasificador: 双 (shuāng) - par." },
+                { hz: "裙子", py: "qúnzi", es: "Falda / Vestido", det: "Clasificador: 条 (tiáo)." },
+                { hz: "袜子", py: "wàzi", es: "Calcetines", det: "Clasificador: 双 (shuāng)." },
+                { hz: "帽子", py: "màozi", es: "Gorro / Sombrero", det: "Clasificador: 顶 (dǐng) - para cosas con copa." },
+                { hz: "颜色", py: "yánsè", es: "Color", det: "¿Nǐ xǐhuan shénme yánsè? (¿Qué color te gusta?)." },
+                { hz: "红色", py: "hóngsè", es: "Rojo", det: "El color de la suerte en China." },
+                { hz: "黑色", py: "hēisè", es: "Negro", det: "Color formal y común." }
+            ]},
+22: { titulo: "Educación, Aprendizaje y Fluidez", lecciones: [
+                { hz: "学习", py: "xuéxí", es: "Estudiar / Aprender", det: "Xué (teoría) + Xí (práctica)." },
+                { hz: "考试", py: "kǎoshì", es: "Examen", det: "Prueba de conocimientos." },
+                { hz: "毕业", py: "bìyè", es: "Graduarse", det: "Finalizar una etapa escolar." },
+                { hz: "留学生", py: "liúxuéshēng", es: "Estudiante extranjero", det: "Aquel que vive fuera para estudiar." },
+                { hz: "图书馆", py: "túshūguǎn", es: "Biblioteca", det: "Lugar de mapas y libros." },
+                { hz: "水平", py: "shuǐpíng", es: "Nivel", det: "Ej: Hànyǔ shuǐpíng (Nivel de chino)." },
+                { hz: "提高", py: "tígāo", es: "Mejorar / Elevar", det: "Subir el listón de tus habilidades." },
+                { hz: "复习", py: "fùxí", es: "Repasar", det: "Repetir la práctica." },
+                { hz: "作业", py: "zuòyè", es: "Deberes / Tarea", det: "Trabajo para hacer en casa." },
+                { hz: "明白", py: "míngbai", es: "Entender", det: "Quedar claro (Luz + Blanco)." },
+                { hz: "懂得", py: "dǒngde", es: "Comprender", det: "Entender profundamente un concepto." },
+                { hz: "简单", py: "jiǎndān", es: "Fácil / Simple", det: "Opuesto a complejo." },
+                { hz: "难", py: "nán", es: "Difícil", det: "Ej: Hànyǔ bù nán (El chino no es difícil)." },
+                { hz: "语法", py: "yǔfǎ", es: "Gramática", det: "La ley (fǎ) del lenguaje (yǔ)." },
+                { hz: "词典", py: "cídiǎn", es: "Diccionario", det: "El canon de las palabras." },
+                { hz: "地道", py: "dìdao", es: "Auténtico / Nativo", det: "Ej: Nǐ de Hànyǔ hěn dìdao (Tu chino suena nativo)." }
+            ]},
+23: { titulo: "Psicología, Sentimientos y Planes", lecciones: [
+                { hz: "觉得", py: "juéde", es: "Opinar / Sentir", det: "Estructura: Wǒ juéde... (Yo creo que...)." },
+                { hz: "开心", py: "kāixīn", es: "Feliz / Contento", det: "Abrir (kāi) el corazón (xīn)." },
+                { hz: "伤心", py: "shāngxīn", es: "Triste", det: "Herir (shāng) el corazón." },
+                { hz: "担心", py: "dānxīn", es: "Preocupado", det: "Cargar (dān) el corazón." },
+                { hz: "放心", py: "fàngxīn", es: "Tranquilo", det: "Soltar/Liberar (fàng) el corazón." },
+                { hz: "生气", py: "shēngqì", es: "Enfadado", det: "Generar (shēng) aire/gas (qì)." },
+                { hz: "害怕", py: "hàipà", es: "Tener miedo", det: "Sentir temor." },
+                { hz: "希望", py: "xīwàng", es: "Esperar / Desear", det: "Anhelo por el futuro." },
+                { hz: "满意", py: "mǎnyì", es: "Satisfecho", det: "Idea (yì) llena (mǎn)." },
+                { hz: "打算", py: "dǎsuàn", es: "Planear / Tener la intención", det: "Ej: Wǒ dǎsuàn qù Zhōngguó (Planeo ir a China)." },
+                { hz: "感兴趣", py: "gǎn xìngqù", es: "Interesado en", det: "Estructura: Duì... gǎn xìngqù." },
+                { hz: "着急", py: "zháojí", es: "Ansioso / Con prisa", det: "Sentir que el tiempo quema." },
+                { hz: "难过", py: "nánguò", es: "Pasarlo mal", det: "Difícil (nán) de pasar/cruzar (guò)." },
+                { hz: "愿意", py: "yuànyì", es: "Estar dispuesto", det: "Querer hacer algo voluntariamente." },
+                { hz: "相信", py: "xiāngxìn", es: "Creer / Confiar", det: "Tener fe en alguien." }
+            ]},
+24: { titulo: "Comparativas, Grados y Lógica", lecciones: [
+                { hz: "比", py: "bǐ", es: "Más que (Comparación)", det: "Estructura: A 比 B + Adjetivo. Ej: Tā bǐ wǒ gāo (Él es más alto que yo)." },
+                { hz: "一样", py: "yīyàng", es: "Igual / Lo mismo", det: "Estructura: A 跟 B 一样. Ej: Zhège gēn nàge yīyàng (Este es igual que aquel)." },
+                { hz: "更", py: "gèng", es: "Aún más", det: "Grado superior. Ej: Gèng hǎo (Aún mejor)." },
+                { hz: "最", py: "zuì", es: "El que más / Superlativo", det: "Ej: Zuì xǐhuan (Lo que más me gusta)." },
+                { hz: "特别", py: "tèbié", es: "Especialmente", det: "Grado de distinción única." },
+                { hz: "比较", py: "bǐjiào", es: "Bastante / Relativamente", det: "Grado moderado. Ej: Bǐjiào máng (Bastante ocupado)." },
+                { hz: "差不多", py: "chàbuduō", es: "Casi igual / Más o menos", det: "Literalmente: La diferencia no es mucha." },
+                { hz: "真", py: "zhēn", es: "Verdaderamente", det: "Expresa admiración real. Ej: Zhēn hǎo! (¡Qué bien!)." },
+                { hz: "只有", py: "zhǐyǒu", es: "Solo / Solamente", det: "Limitación de existencia. Ej: Zhǐyǒu yī gè (Solo hay uno)." },
+                { hz: "所有", py: "suǒyǒu", es: "Todo / Todos", det: "Totalidad de un grupo de objetos o personas." },
+                { hz: "极了", py: "jí le", es: "Extremadamente", det: "Se pone al final. Ej: Hǎo jí le! (¡Buenísimo!)." },
+                { hz: "发现", py: "fāxiàn", es: "Darse cuenta / Descubrir", det: "Percibir un hecho nuevo." },
+                { hz: "觉得", py: "juéde", es: "Considerar / Opinar", det: "Para expresar una sensación comparativa." },
+                { hz: "或者", py: "huòzhě", es: "O (en afirmaciones)", det: "Ej: Coffee o té (Kāfēi huòzhě chá)." },
+                { hz: "还是", py: "háishi", es: "O (en preguntas)", det: "Ej: ¿Café o té? (Kāfēi háishi chá?)." }
+            ]},
+25: { titulo: "Relaciones Sociales y Compromiso", lecciones: [
+                { hz: "朋友", py: "péngyou", es: "Amigo", det: "La base de la red social china." },
+                { hz: "男朋友 / 女朋友", py: "nán / nǚ péngyou", es: "Novio / Novia", det: "Literalmente: Amigo hombre / Amiga mujer." },
+                { hz: "邻居", py: "línjū", es: "Vecino", det: "Personas que viven en tu mismo edificio." },
+                { hz: "同事", py: "tóngshì", es: "Compañero de trabajo", det: "Mismos (tóng) asuntos (shì)." },
+                { hz: "客人", py: "kèrén", es: "Invitado / Cliente", det: "Persona que visitas o que te visita." },
+                { hz: "别人", py: "biérén", es: "Los demás / Otros", det: "Personas ajenas a tu círculo." },
+                { hz: "大家", py: "dàjiā", es: "Todos / Todo el mundo", det: "Literalmente: Gran Familia." },
+                { hz: "帮助", py: "bāngzhù", es: "Ayudar", det: "Prestar auxilio o soporte." },
+                { hz: "照顾", py: "zhàogù", es: "Cuidar de", det: "Atender a niños, ancianos o mascotas." },
+                { hz: "结婚", py: "jiéhūn", es: "Casarse", det: "Unión legal y familiar." },
+                { hz: "介绍", py: "jièshào", es: "Presentar", det: "Hacer de puente entre dos personas." },
+                { hz: "相信", py: "xiāngxìn", es: "Confiar / Creer", det: "Tener fe en la palabra del otro." },
+                { hz: "经常", py: "jīngcháng", es: "Frecuentemente", det: "Acción social repetida." },
+                { hz: "见面", py: "jiànmiàn", es: "Verse / Quedar", det: "Literalmente: Ver la cara." },
+                { hz: "聊天儿", py: "liáotiānr", es: "Charlar", det: "Hablar del tiempo y la vida." }
+            ]},
+26: { titulo: "Naturaleza, Fauna y Petunia", lecciones: [
+                { hz: "蜘蛛", py: "zhīzhū", es: "Araña", det: "¡El grupo de Petunia! Clasificador: 只 (zhī)." },
+                { hz: "毛蜘蛛", py: "máo zhīzhū", es: "Tarántula", det: "Araña con pelo. Aquí es donde encaja Petunia." },
+                { hz: "宠物", py: "chǒngwù", es: "Mascota", det: "Cosa (wù) consentida/amada (chǒng)." },
+                { hz: "森林", py: "sēnlín", es: "Bosque", det: "Muchos árboles (木). Simboliza la densidad verde." },
+                { hz: "树", py: "shù", es: "Árbol", det: "Clasificador: 棵 (kē)." },
+                { hz: "河", py: "hé", es: "Río", det: "Agua que fluye por la tierra." },
+                { hz: "海洋", py: "hǎiyáng", es: "Océano", det: "Inmensidad de agua salada." },
+                { hz: "山", py: "shān", es: "Montaña", det: "Elevación natural." },
+                { hz: "草", py: "cǎo", es: "Hierba / Césped", det: "Radical de planta (艹) arriba." },
+                { hz: "花", py: "huā", es: "Flor", det: "Símbolo de belleza natural." },
+                { hz: "环境", py: "huánjìng", es: "Medio ambiente", det: "El entorno ecológico." },
+                { hz: "保护", py: "bǎohù", es: "Proteger", det: "Cuidar la naturaleza o a los animales." },
+                { hz: "动物", py: "dòngwù", es: "Animal", det: "Ser con movimiento." },
+                { hz: "新鲜", py: "xīnxiān", es: "Fresco", det: "Se usa para el aire o la comida." },
+                { hz: "世界", py: "shìjiè", es: "Mundo", det: "El planeta y su sociedad." }
+            ]},
+27: { titulo: "Megaciudades y Vida Urbana", lecciones: [
+                { hz: "城市", py: "chéngshì", es: "Ciudad", det: "Chéng (muralla) + Shì (mercado). El corazón de la vida moderna." },
+                { hz: "地铁", py: "dìtiě", es: "Metro / Subterráneo", det: "Literalmente: Hierro bajo tierra. El medio más rápido." },
+                { hz: "地铁站", py: "dìtiězhàn", es: "Estación de metro", det: "Punto de acceso al transporte subterráneo." },
+                { hz: "堵车", py: "dǔchē", es: "Atasco / Tráfico", det: "Literalmente: Coche bloqueado. Muy común en horas punta." },
+                { hz: "方便", py: "fāngbiàn", es: "Conveniente / Práctico", det: "La palabra favorita para describir la vida en China." },
+                { hz: "安全", py: "ānquán", es: "Seguro / Seguridad", det: "Paz (ān) y completitud (quán). Indispensable para viajar." },
+                { hz: "危险", py: "wēixiǎn", es: "Peligro / Peligroso", det: "Riesgo físico o situación de alerta." },
+                { hz: "街道", py: "jiēdào", es: "Calle / Avenida", det: "Vía urbana principal." },
+                { hz: "马路", py: "mǎlù", es: "Calzada / Carretera", det: "Literalmente: Camino de caballos. Donde circulan los coches." },
+                { hz: "路口", py: "lùkǒu", es: "Cruce / Intersección", det: "Literalmente: Boca de la calle." },
+                { hz: "红绿灯", py: "hónglǜdēng", es: "Semáforo", det: "Luz (dēng) roja (hóng) y verde (lǜ)." },
+                { hz: "过马路", py: "guò mǎlù", es: "Cruzar la calle", det: "Acción de pasar de un lado a otro de la calzada." },
+                { hz: "桥", py: "qiáo", es: "Puente", det: "Estructura para cruzar ríos o vías rápidas." },
+                { hz: "距离", py: "jùlí", es: "Distancia", det: "Espacio físico entre dos puntos de la ciudad." },
+                { hz: "主要", py: "zhǔyào", es: "Principal / Importante", det: "Ej: Zhǔyào de jiēdào (La calle principal)." },
+                { hz: "建筑", py: "jiànzhù", es: "Edificio / Arquitectura", det: "Construcciones que forman el paisaje urbano." },
+                { hz: "噪音", py: "zàoyīn", es: "Ruido", det: "Sonido molesto del tráfico o la construcción." },
+                { hz: "热闹", py: "rènao", es: "Animado / Concurrido", det: "Literalmente: Calor y ruido. Indica un lugar con mucha vida." },
+                { hz: "灯光", py: "dēngguāng", es: "Luces de la ciudad", det: "Iluminación nocturna de rascacielos y calles." },
+                { hz: "方向", py: "fāngxiàng", es: "Dirección / Rumbo", det: "Hacia dónde vas en el mapa." }
+            ]},
+28: { titulo: "Gestión del Hogar y Mantenimiento", lecciones: [
+                { hz: "空调", py: "kōngtiáo", es: "Aire acondicionado", det: "Regulador de aire. Vital en los veranos de China." },
+                { hz: "冰箱", py: "bīngxiāng", es: "Nevera / Frigorífico", det: "Caja de hielo." },
+                { hz: "洗衣机", py: "xǐyījī", es: "Lavadora", det: "Máquina de lavar ropa." },
+                { hz: "打扫", py: "dǎsǎo", es: "Limpiar / Barrer", det: "Acción de ordenar el espacio." },
+                { hz: "干净", py: "gānjìng", es: "Limpio", det: "Estado de orden y pureza." },
+                { hz: "脏", py: "zāng", es: "Sucio", det: "Presencia de polvo o desorden." },
+                { hz: "搬家", py: "bānjiā", es: "Mudarse", det: "Mover (bān) la casa (jiā)." },
+                { hz: "电梯", py: "diàntī", es: "Ascensor", det: "Escalera (tī) eléctrica (diàn)." },
+                { hz: "楼梯", py: "lóutī", es: "Escaleras", det: "Escalones de madera/físicos." },
+                { hz: "楼", py: "lóu", es: "Edificio / Piso", det: "Ej: Sān lóu (Tercer piso)." },
+                { hz: "坏了", py: "huài le", es: "Se ha roto / No funciona", det: "Para pedir reparaciones al casero." },
+                { hz: "修理", py: "xiūlǐ", es: "Reparar / Arreglar", det: "Acción técnica de arreglar algo." },
+                { hz: "垃圾桶", py: "lājītǒng", es: "Cubo de basura", det: "Cubo (tǒng) de desechos." },
+                { hz: "物业", py: "wùyè", es: "Administración / Conserjería", det: "Los encargados del mantenimiento del edificio." },
+                { hz: "房租", py: "fángzū", es: "Alquiler", det: "Pago mensual por la vivienda." }
+            ]},
+29: { titulo: "Gastronomía Avanzada y Sabores", lecciones: [
+                { hz: "菜单", py: "càidān", es: "Menú", det: "Lista de platos (cài)." },
+                { hz: "点菜", py: "diǎncài", es: "Pedir comida", det: "Acción de ordenar al camarero." },
+                { hz: "外卖", py: "wàimài", es: "Comida para llevar / Domicilio", det: "Uso de apps como Meituan o Ele.me." },
+                { hz: "买单", py: "mǎidān", es: "La cuenta, por favor", det: "Pagar el ticket final." },
+                { hz: "甜", py: "tián", es: "Dulce", det: "Sabor a azúcar." },
+                { hz: "辣", py: "là", es: "Picante", det: "Sabor que quema. Típico de Sichuan." },
+                { hz: "咸", py: "xián", es: "Salado", det: "Sabor a sal." },
+                { hz: "苦", py: "kǔ", es: "Amargo", det: "Como el café o la medicina." },
+                { hz: "酸", py: "suān", es: "Agrio / Ácido", det: "Como el limón o el vinagre." },
+                { hz: "饱", py: "bǎo", es: "Lleno / Saciado", det: "Wǒ chī bǎo le (Estoy lleno)." },
+                { hz: "饿", py: "è", es: "Hambre", det: "Wǒ è le (Tengo hambre)." },
+                { hz: "渴", py: "kě", es: "Sed", det: "Wǒ kě le (Tengo sed)." },
+                { hz: "筷子", py: "kuàizi", es: "Palillos", det: "Clasificador: 双 (shuāng - par)." },
+                { hz: "勺子", py: "sháozi", es: "Cuchara", det: "Para la sopa o el arroz." },
+                { hz: "味道", py: "wèidào", es: "Sabor / Aroma", det: "La esencia de la comida." }
+            ]},
+30: { titulo: "Viajes, Aduanas y Alojamiento", lecciones: [
+                { hz: "护照", py: "hùzhào", es: "Pasaporte", det: "Documento de identidad internacional." },
+                { hz: "签证", py: "qiānzhèng", es: "Visado", det: "Permiso de entrada al país." },
+                { hz: "行李", py: "xíngli", es: "Equipaje / Maletas", det: "Lo que llevas al viajar." },
+                { hz: "托运", py: "tuōyùn", es: "Facturar equipaje", det: "Enviar maletas a la bodega del avión." },
+                { hz: "登机牌", py: "dēngjīpái", es: "Tarjeta de embarque", det: "Placa para subir (dēng) a la máquina (jī)." },
+                { hz: "延误", py: "yánwù", es: "Retraso", det: "Cuando el avión o tren no sale a tiempo." },
+                { hz: "准时", py: "zhǔnshí", es: "Puntual", det: "A la hora exacta." },
+                { hz: "宾馆 / 酒店", py: "bīnguǎn / jiǔdiàn", es: "Hotel", det: "Jiǔdiàn suele ser de mayor categoría." },
+                { hz: "预订", py: "yùdìng", es: "Reservar", det: "Hacer una reserva previa." },
+                { hz: "单人房", py: "dānrénfáng", es: "Habitación individual", det: "Para una persona (dān rén)." },
+                { hz: "双人房", py: "shuāngrénfáng", es: "Habitación doble", det: "Para dos personas (shuāng rén)." },
+                { hz: "办理入住", py: "bànlǐ rùzhù", es: "Hacer el Check-in", det: "Registrarse en el hotel." },
+                { hz: "退房", py: "tuìfáng", es: "Hacer el Check-out", det: "Devolver la habitación." },
+                { hz: "登机口", py: "dēngjīkǒu", es: "Puerta de embarque", det: "La 'boca' para subir al avión." },
+                { hz: "安全检查", py: "ānquán jiǎnchá", es: "Control de seguridad", det: "Pasar por el escáner." }
+            ]},
+31: { titulo: "Anatomía Facial y Bienestar II", lecciones: [
+                { hz: "脸", py: "liǎn", es: "Cara / Rostro", det: "Parte frontal. Importante en cultura: '丢脸' (diūliǎn) es perder el honor/cara." },
+                { hz: "嘴巴", py: "zuǐba", es: "Boca", det: "Anatómico. Para hablar y comer." },
+                { hz: "鼻子", py: "bízi", es: "Nariz", det: "Órgano central del rostro." },
+                { hz: "耳朵", py: "ěrduo", es: "Orejas", det: "Órgano de la audición." },
+                { hz: "脚", py: "jiǎo", es: "Pie", det: "Clasificador: 只 (zhī) para uno, 双 (shuāng) para el par." },
+                { hz: "腿", py: "tuǐ", es: "Pierna", det: "Soporte. 'Dàtuǐ' (muslo), 'Xiǎotuǐ' (pantorrilla)." },
+                { hz: "舒服", py: "shūfu", es: "Cómodo / Bien", det: "Negación: 'Bù shūfu' (Me siento mal/enfermo)." },
+                { hz: "生病", py: "shēngbìng", es: "Enfermar", det: "Nacer enfermedad. Ej: 'Wǒ shēngbìng le'." },
+                { hz: "感冒", py: "gǎnmào", es: "Resfriado / Gripe", det: "Infección viral común." },
+                { hz: "发烧", py: "fāshāo", es: "Tener fiebre", det: "Literalmente: Emitir calor." },
+                { hz: "疼", py: "téng", es: "Dolor", det: "Dolor físico agudo o sordo." },
+                { hz: "检查", py: "jiǎnchá", es: "Revisión / Chequeo", det: "Examen médico o técnico." }
+            ]},
+32: { titulo: "Moda, Estética y Complementos", lecciones: [
+                { hz: "穿", py: "chuān", es: "Ponerse / Llevar (Ropa)", det: "REGLA: Para ropa que 'atraviesas': camisas, pantalones, zapatos." },
+                { hz: "戴", py: "dài", es: "Ponerse / Llevar (Accesorios)", det: "REGLA: Para lo que 'apoyas': gafas, relojes, sombreros, joyas, mascarillas." },
+                { hz: "颜色", py: "yánsè", es: "Color", det: "¿Nǐ xǐhuān shénme yánsè? (¿Qué color te gusta?)." },
+                { hz: "衬衫", py: "chènshān", es: "Camisa / Blusa", det: "Clasificador: 件 (jiàn)." },
+                { hz: "裤子", py: "kùzi", es: "Pantalones", det: "Clasificador: 条 (tiáo) - para cosas alargadas." },
+                { hz: "裙子", py: "qúnzi", es: "Falda / Vestido", det: "Clasificador: 条 (tiáo)." },
+                { hz: "鞋子", py: "xiézi", es: "Zapatos", det: "Clasificador: 双 (shuāng - par)." },
+                { hz: "袜子", py: "wàzi", es: "Calcetines", det: "Clasificador: 双 (shuāng)." },
+                { hz: "帽子", py: "màozi", es: "Gorro / Sombrero", det: "Clasificador: 顶 (dǐng)." },
+                { hz: "眼镜", py: "yǎnjìng", es: "Gafas", det: "Clasificador: 副 (fù) - para juegos o pares." },
+                { hz: "手表", py: "shǒubiǎo", es: "Reloj de pulsera", det: "Clasificador: 块 (kuài)." },
+                { hz: "红色", py: "hóngsè", es: "Rojo", det: "Color de la suerte, bodas y el Año Nuevo Chino." },
+                { hz: "黑色", py: "hēisè", es: "Negro", det: "Color serio y elegante." },
+                { hz: "白色", py: "báisè", es: "Blanco", det: "Color tradicional del luto (aunque hoy se usa en moda)." },
+                { hz: "打扮", py: "dǎban", es: "Arreglarse / Maquillarse", det: "Mejorar la imagen personal." },
+                { hz: "试衣间", py: "shìyījiān", es: "Probador", det: "Lugar para probarse la ropa en una tienda." }
+            ]},
+33: { titulo: "Gramática: Tiempo, Experiencias y Flujo", lecciones: [
+                { hz: "过", py: "guò", es: "Haber hecho (Experiencia)", det: "Estructura: V + 过. Indica que algo se ha experimentado alguna vez." },
+                { hz: "已经", py: "yǐjīng", es: "Ya", det: "Indica acción terminada. Suele cerrar la frase con 'le'." },
+                { hz: "以前", py: "yǐqián", es: "Antes / Hace...", det: "Referencia a un punto anterior en el tiempo." },
+                { hz: "以后", py: "yǐhòu", es: "Después / En el futuro", det: "Referencia a un tiempo posterior." },
+                { hz: "刚才", py: "gāngcái", es: "Hace un momento", det: "Pasado inmediato (hace unos segundos o minutos)." },
+                { hz: "过去", py: "guòqù", es: "En el pasado", det: "Referencia a tiempos lejanos o terminados." },
+                { hz: "曾经", py: "céngjīng", es: "Alguna vez", det: "Adverbio formal para experiencias remotas." },
+                { hz: "准备", py: "zhǔnbèi", es: "Preparar / Planear", det: "Acción previa a un evento." },
+                { hz: "开始", py: "kāishǐ", es: "Empezar", det: "El inicio de cualquier actividad." },
+                { hz: "结束", py: "jiéshù", es: "Terminar / Finalizar", det: "El fin de una reunión, clase o evento." },
+                { hz: "一直", py: "yīzhí", es: "Siempre / Continuamente", det: "Hacer algo sin interrupciones." },
+                { hz: "总是", py: "zǒngshì", es: "Siempre (Hábito)", det: "Frecuencia invariable en el tiempo." },
+                { hz: "突然", py: "tūrán", es: "De repente", det: "Cambio brusco e inesperado." },
+                { hz: "马上", py: "mǎshàng", es: "Enseguida / De inmediato", det: "Literalmente: 'Sobre el caballo'." }
+            ]},
+34: { titulo: "Carrera Profesional y Ética Laboral", lecciones: [
+                { hz: "简历", py: "jiǎnlì", es: "Currículum (CV)", det: "Documento de historial profesional." },
+                { hz: "面试", py: "miànshì", es: "Entrevista", det: "Examen cara a cara (miàn = cara)." },
+                { hz: "工资", py: "gōngzī", es: "Salario / Sueldo", det: "Remuneración por el trabajo." },
+                { hz: "奖金", py: "jiǎngjīn", es: "Bonificación / Bonus", det: "Dinero extra por buen rendimiento." },
+                { hz: "加班", py: "jiābān", es: "Horas extra", det: "Cultura laboral '996' (9am a 9pm, 6 días a la semana)." },
+                { hz: "退休", py: "tuìxiū", es: "Jubilarse", det: "Cesar la actividad laboral por edad." },
+                { hz: "经验", py: "jīngyàn", es: "Experiencia", det: "Conocimiento acumulado por la práctica." },
+                { hz: "同事", py: "tóngshì", es: "Colega / Compañero", det: "Persona con la que compartes oficina." },
+                { hz: "压力", py: "yālì", es: "Presión / Estrés", det: "Carga mental o laboral intensa." },
+                { hz: "通过", py: "tōngguò", es: "Pasar / Aprobar", det: "Superar un proceso de selección o examen." },
+                { hz: "努力", py: "nǔlì", es: "Esforzarse / Trabajador", det: "Poner mucho empeño en una tarea." },
+                { hz: "成功", py: "chénggōng", es: "Éxito / Tener éxito", det: "Lograr los objetivos propuestos." },
+                { hz: "招聘", py: "zhāopìn", es: "Contratar / Oferta de empleo", det: "Cuando la empresa busca personal." },
+                { hz: "生意的", py: "shēngyì de", es: "De negocios", det: "Relacionado con el comercio o empresa." }
+            ]},
+35: { titulo: "Universidad, Investigación y Excelencia", lecciones: [
+                { hz: "专业", py: "zhuānyè", es: "Carrera / Especialidad", det: "Ej: Wǒ de zhuānyè shì Hànyǔ (Mi carrera es chino)." },
+                { hz: "学位", py: "xuéwèi", es: "Título / Grado académico", det: "Bàshì (Grado), Shuòshì (Máster), Bóshì (Doctorado)." },
+                { hz: "教授", py: "jiàoshòu", es: "Catedrático / Profesor", det: "Título de máximo respeto en el ámbito académico." },
+                { hz: "奖学金", py: "jiǎngxuéjīn", es: "Beca", det: "Literalmente: Dinero de premio al estudio." },
+                { hz: "学分", py: "xuéfēn", es: "Créditos", det: "Los puntos necesarios para aprobar una asignatura." },
+                { hz: "成绩", py: "chéngjì", es: "Notas / Calificaciones", det: "El resultado del esfuerzo académico." },
+                { hz: "知识", py: "zhīshi", es: "Conocimiento / Saber", det: "Información acumulada a través de la educación." },
+                { hz: "复习", py: "fùxí", es: "Repasar", det: "Volver a practicar (xí) lo ya visto (fù)." },
+                { hz: "练习", py: "liànxí", es: "Practicar / Ejercicio", det: "Entrenamiento para fijar conocimientos." },
+                { hz: "申请", py: "shēnqǐng", es: "Solicitar / Aplicar", det: "Proceso formal para entrar a la universidad o pedir una beca." },
+                { hz: "学期", py: "xuéqī", es: "Semestre / Periodo lectivo", det: "División del año académico." },
+                { hz: "重点", py: "zhòngdiǎn", es: "Punto clave / Lo esencial", det: "Lo que 'caerá' en el examen." },
+                { hz: "毕业论文", py: "bìyè lùnwén", es: "Tesis / Trabajo Fin de Grado", det: "El gran escrito final para graduarse." },
+                { hz: "聪明", py: "cōngming", es: "Inteligente", det: "Literalmente: Oído (cōng) y vista (míng) agudos." },
+                { hz: "通过", py: "tōngguò", es: "Pasar / Aprobar", det: "Superar satisfactoriamente una prueba." }
+            ]},
+36: { titulo: "Psicología y Emociones Complejas", lecciones: [
+                { hz: "难过", py: "nánguò", es: "Estar triste / Pasarlo mal", det: "Literalmente: Difícil (nán) de pasar/cruzar (guò)." },
+                { hz: "激动", py: "jīdòng", es: "Emocionado / Excitado", det: "Movimiento interno intenso (positivo o negativo)." },
+                { hz: "担心", py: "dānxīn", es: "Preocuparse", det: "Cargar (dān) el corazón (xīn). Sentimiento de inquietud." },
+                { hz: "放心", py: "fàngxīn", es: "Tranquilizarse", det: "Soltar/liberar (fàng) el corazón. Estar en paz." },
+                { hz: "吃惊", py: "chījīng", es: "Sorprenderse", det: "Literalmente: Comerse un susto/sorpresa." },
+                { hz: "害羞", py: "hàixiū", es: "Tímido / Tener vergüenza", det: "Sentirse cohibido ante los demás." },
+                { hz: "丢脸", py: "diūliǎn", es: "Perder el honor / Humillado", det: "Literalmente: Perder (diū) la cara (liǎn). Concepto clave en China." },
+                { hz: "得意", py: "déyì", es: "Orgulloso / Satisfecho", det: "Sentirse realizado por un éxito propio." },
+                { hz: "后悔", py: "hòuhuǐ", es: "Arrepentirse", det: "Lamento por algo hecho en el pasado." },
+                { hz: "耐心", py: "nàixīn", es: "Paciencia", det: "Corazón (xīn) que resiste/aguanta (nài)." },
+                { hz: "勇敢", py: "yǒnggǎn", es: "Valiente / Corajudo", det: "Tener el valor de enfrentar el peligro." },
+                { hz: "羡慕", py: "xiànmù", es: "Envidiar sanamente / Admirar", det: "Desear lo que otro tiene con admiración." },
+                { hz: "脾气", py: "píqi", es: "Temperamento / Carácter", det: "Ej: 'Píqi bù hǎo' (Tener mal genio)." },
+                { hz: "烦恼", py: "fánnǎo", es: "Estar molesto / Agobiado", det: "Preocupaciones que causan irritación." },
+                { hz: "幸福", py: "xìngfú", es: "Felicidad (Plena)", det: "Diferente de 'kāixīn' (alegría); es un estado de bienestar profundo." }
+            ]},
+37: { titulo: "Sociedad y Relaciones Personales", lecciones: [
+                // --- PAREJA Y FAMILIA ---
+                { hz: "男朋友", py: "nán péngyou", es: "Novio", det: "Literalmente: Amigo hombre." },
+                { hz: "女朋友", py: "nǚ péngyou", es: "Novia", det: "Literalmente: Amiga mujer." },
+                { hz: "老公", py: "lǎogōng", es: "Marido / Esposo", det: "Forma coloquial y cariñosa muy usada." },
+                { hz: "老婆", py: "lǎopo", es: "Mujer / Esposa", det: "Forma coloquial y cariñosa." },
+                { hz: "丈夫", py: "zhàngfu", es: "Esposo (Formal)", det: "Usado en documentos o contextos serios." },
+                { hz: "妻子", py: "qīzi", es: "Esposa (Formal)", det: "Usado en contextos formales." },
+                { hz: "爱人", py: "àiren", es: "Cónyuge / Pareja", det: "Literalmente: Persona amada. Muy común en China." },
+
+                // --- AMISTAD Y CÍRCULO SOCIAL ---
+                { hz: "朋友", py: "péngyou", es: "Amigo / Amiga", det: "No tiene género; se usa para ambos." },
+                { hz: "好朋友", py: "hǎo péngyou", es: "Mejor amigo/a", det: "Amigo cercano." },
+                { hz: "友谊", py: "yǒuyì", es: "Amistad", det: "El concepto del vínculo afectivo." },
+                { hz: "关系", py: "guānxi", es: "Relación / Conexión", det: "Concepto vital en China sobre la red de contactos." },
+
+                // --- VALORES Y ACCIONES ---
+                { hz: "信任", py: "xìnrèn", es: "Confiar / Confianza", det: "Creer en la integridad del otro." },
+                { hz: "尊重", py: "zūnzhòng", es: "Respetar", det: "Valorar a la otra persona." },
+                { hz: "交流", py: "jiāoliú", es: "Comunicar / Intercambiar", det: "Hablar y compartir ideas." },
+                { hz: "支持", py: "zhīchí", es: "Apoyar", det: "Dar soporte moral o físico." },
+                { hz: "互相", py: "hùxiāng", es: "Mutuamente / El uno al otro", det: "Se pone antes del verbo. Ej: Hùxiāng bāngzhù (Ayudarse mutuamente)." },
+                { hz: "原谅", py: "yuánliàng", es: "Perdonar", det: "Disculpar una falta o error." },
+                { hz: "开玩笑", py: "kāi wánxiào", es: "Bromear / Hacer una broma", det: "Literalmente: Abrir un juego." },
+                { hz: "礼貌", py: "lǐmào", es: "Mala educación / Modales", det: "Tener cortesía. 'Yǒu lǐmào' es ser educado." },
+                { hz: "介绍", py: "jièshào", es: "Presentar", det: "Dar a conocer a una persona a otra." }
+            ]},
+38: { titulo: "Habilidades, Talento y Resolución", lecciones: [
+                { hz: "厉害", py: "lìhai", es: "Increíble / Impresionante", det: "Coloquial: '¡Eres un crack!'. También significa severo/terrible." },
+                { hz: "擅长", py: "shàncháng", es: "Ser experto en", det: "Tener una destreza especial. Ej: Shàncháng cooking." },
+                { hz: "才能 / 天赋", py: "cáinéng / tiānfù", es: "Talento / Don", det: "Cáinéng es capacidad; Tiānfù es un don natural del cielo." },
+                { hz: "表现", py: "biǎoxiàn", es: "Rendimiento / Comportarse", det: "Cómo actúas en el trabajo o escuela. 'Biǎoxiàn hěn hǎo'." },
+                { hz: "主意", py: "zhǔyi", es: "Idea", det: "Un pensamiento creativo. Ej: Hǎo zhǔyi (Buena idea)." },
+                { hz: "办法", py: "bànfǎ", es: "Método / Solución", det: "La forma de resolver un problema práctico. 'Méi bànfǎ' (No hay manera)." },
+                { hz: "通过", py: "tōngguò", es: "A través de / Aprobar", det: "Lograr superar una prueba o trámite." },
+                { hz: "决定", py: "juédìng", es: "Decidir", det: "Tomar una determinación final." },
+                { hz: "计划", py: "jìhuà", es: "Plan / Proyecto", det: "Una organización detallada para el futuro." },
+                { hz: "目的", py: "mùdì", es: "Propósito / Objetivo", det: "El blanco al que apuntas con tus acciones." },
+                { hz: "解决", py: "jiějué", es: "Resolver", det: "Solucionar un conflicto o una duda." },
+                { hz: "成功", py: "chénggōng", es: "Éxito / Lograrlo", det: "Alcanzar la meta establecida." },
+                { hz: "努力", py: "nǔlì", es: "Esforzarse", det: "Poner gran energía. Es el mejor cumplido para un estudiante." },
+                { hz: "经验", py: "jīngyàn", es: "Experiencia", det: "Conocimiento ganado por los años de práctica." },
+                { hz: "专业", py: "zhuānyè", es: "Profesional / Especialidad", det: "Hacer algo con rigor técnico." }
+            ]},
+39: { titulo: "Cultura, Tradición y Arte", lecciones: [
+                { hz: "节日", py: "jiérì", es: "Festival / Día festivo", det: "Día de celebración en el calendario." },
+                { hz: "春节", py: "chūnjié", es: "Año Nuevo Chino", det: "Festival de la Primavera. La fiesta más importante." },
+                { hz: "红包", py: "hóngbāo", es: "Sobre rojo", det: "Regalo de dinero en sobres rojos para atraer la suerte." },
+                { hz: "饺子", py: "jiǎozi", es: "Dumonts / Ravioles chinos", det: "Comida típica que se prepara en familia durante el Año Nuevo." },
+                { hz: "习惯", py: "xíguàn", es: "Hábito / Acostumbrarse", det: "Ej: 'Wǒ xíguàn le' (Ya me he acostumbrado)." },
+                { hz: "传统", py: "chuántǒng", es: "Tradición", det: "Costumbres heredadas de los antepasados." },
+                { hz: "历史", py: "lìshǐ", es: "Historia", det: "Sucesos pasados de un país o persona." },
+                { hz: "故事", py: "gùshi", es: "Cuento / Relato", det: "Narración de hechos reales o ficticios." },
+                { hz: "演出 / 表演", py: "yǎnchū / biǎoyǎn", es: "Espectáculo / Actuación", det: "Presentación artística frente al público." },
+                { hz: "书法", py: "shūfǎ", es: "Caligrafía", det: "El arte de escribir caracteres con pincel." },
+                { hz: "艺术", py: "yìshù", es: "Arte", det: "Expresión creativa humana." },
+                { hz: "京剧", py: "jīngjù", es: "Ópera de Pekín", det: "Género teatral tradicional muy icónico." },
+                { hz: "茶文化", py: "chá wénhuà", es: "Cultura del té", det: "La importancia social y espiritual de beber té." },
+                { hz: "礼貌", py: "lǐmào", es: "Modales / Educación", det: "Ser cortés y respetuoso con los demás." },
+                { hz: "世界", py: "shìjiè", es: "Mundo", det: "La totalidad de países y culturas." }
+            ]},
+40: { titulo: "Opinión, Debate y Negociación", lecciones: [
+                { hz: "认为", py: "rènwéi", es: "Considerar / Opinar", det: "Uso formal para expresar una creencia firme." },
+                { hz: "反对", py: "fǎnduì", es: "Oponerse", det: "Estar en contra de una idea o propuesta." },
+                { hz: "同意", py: "tóngyì", es: "Estar de acuerdo", det: "Literalmente: Misma idea/intención." },
+                { hz: "看法", py: "kànfǎ", es: "Punto de vista", det: "Forma (fǎ) de ver (kàn) las cosas." },
+                { hz: "建议", py: "jiànyì", es: "Sugerencia / Proponer", det: "Dar una idea para que otros la consideren." },
+                { hz: "主张", py: "zhǔzhāng", es: "Defender una postura", det: "Propugnar un punto de vista específico." },
+                { hz: "讨论", py: "tǎolùn", es: "Discutir / Debatir", det: "Hablar sobre un tema para llegar a un acuerdo." },
+                { hz: "解释", py: "jiěshì", es: "Explicar", det: "Aclarar un malentendido o un concepto." },
+                { hz: "重点", py: "zhòngdiǎn", es: "Punto clave", det: "Lo más pesado/importante de un discurso." },
+                { hz: "结论", py: "jiélùn", es: "Conclusión", det: "Resultado final de un razonamiento." },
+                { hz: "坚持", py: "jiānchí", es: "Insistir / Persistir", det: "Mantenerse firme en una opinión." },
+                { hz: "说服", py: "shuōfú", es: "Persuadir", det: "Hablar hasta convencer a alguien." },
+                { hz: "也许", py: "yěxǔ", es: "Tal vez / Quizás", det: "Expresa posibilidad o duda." },
+                { hz: "总之", py: "zǒngzhī", es: "En resumen / En conclusión", det: "Para cerrar un argumento." }
+            ]},
+41: { titulo: "Economía, Finanzas y Mercado", lecciones: [
+                { hz: "投资", py: "tóuzī", es: "Inversión", det: "Lanzar (tóu) capital (zī) para obtener beneficios." },
+                { hz: "股票", py: "gǔpiào", es: "Acción / Bolsa", det: "Título de propiedad de una empresa." },
+                { hz: "加密货币", py: "jiāmì huòbì", es: "Criptomoneda", det: "Moneda (huòbì) cifrada (jiāmì)." },
+                { hz: "价格", py: "jiàgé", es: "Precio", det: "Valor monetario de un bien." },
+                { hz: "市场", py: "shìchǎng", es: "Mercado", det: "Lugar de intercambio comercial." },
+                { hz: "经济", py: "jīngjì", es: "Economía", det: "Administración de recursos de un país o entidad." },
+                { hz: "富", py: "fù", es: "Rico", det: "Abundancia de posesiones." },
+                { hz: "穷", py: "qióng", es: "Pobre", det: "Escasez de recursos." },
+                { hz: "节省", py: "jiéshěng", es: "Ahorrar", det: "Reducir el gasto innecesario." },
+                { hz: "存钱", py: "cúnqián", es: "Guardar dinero", det: "Depositar dinero en el banco o hucha." },
+                { hz: "花费", py: "huāfèi", es: "Gastar / Coste", det: "Desembolso de dinero o tiempo." },
+                { hz: "零钱", py: "língqián", es: "Suelto / Cambio", det: "Dinero de pequeña denominación." },
+                { hz: "利润", py: "lìrùn", es: "Beneficio / Ganancia", det: "Lo que queda tras restar costes." },
+                { hz: "税务", py: "shuìwù", es: "Impuestos", det: "Asuntos de tributación estatal." }
+            ]},
+42: { titulo: "Ciencia e Inteligencia Artificial", lecciones: [
+                { hz: "科学", py: "kēxué", es: "Ciencia", det: "Estudio sistemático del universo." },
+                { hz: "技术", py: "jìshù", es: "Tecnología / Técnica", det: "Habilidad aplicada a la industria." },
+                { hz: "发明", py: "fāmíng", es: "Invento", det: "Crear algo que no existía." },
+                { hz: "发现", py: "fāxiàn", es: "Descubrimiento", det: "Manifestar algo que ya existía pero era desconocido." },
+                { hz: "互联网", py: "hùliánwǎng", es: "Internet", det: "Red de conexión mutua global." },
+                { hz: "人工智能", py: "réngōng zhìnéng", es: "I.A.", det: "Inteligencia (zhìnéng) artificial/humana (réngōng)." },
+                { hz: "下载 / 上传", py: "xiàzài / shàngchuán", es: "Descargar / Subir", det: "Bajar datos / Cargar datos a la red." },
+                { hz: "密码", py: "mìmǎ", es: "Contraseña", det: "Código secreto de acceso." },
+                { hz: "软件", py: "ruǎnjiàn", es: "Software", det: "Componente 'blando' (lógico) del ordenador." },
+                { hz: "硬件", py: "yìngjiàn", es: "Hardware", det: "Componente 'duro' (físico) del ordenador." },
+                { hz: "数据", py: "shùjù", es: "Datos", det: "Información numérica o lógica." },
+                { hz: "黑客", py: "hēikè", es: "Hacker", det: "Literalmente: Invitado oscuro (fonético)." },
+                { hz: "研究", py: "yánjiū", es: "Investigar", det: "Estudiar a fondo un fenómeno." }
+            ]},
+43: { titulo: "Medios, Prensa y Redes Sociales", lecciones: [
+                { hz: "新闻", py: "xīnwén", es: "Noticias", det: "Lo que se escucha (wén) de nuevo (xīn)." },
+                { hz: "记者", py: "jìzhě", es: "Periodista", det: "Persona que registra los hechos." },
+                { hz: "广播", py: "guǎngbō", es: "Radio / Difusión", det: "Emitir información masivamente." },
+                { hz: "杂志", py: "zázhì", es: "Revista", det: "Publicación periódica sobre temas variados." },
+                { hz: "广告", py: "guǎnggào", es: "Anuncio / Publicidad", det: "Aviso amplio para vender o informar." },
+                { hz: "出版", py: "chūbǎn", es: "Publicar / Editar", det: "Sacar a la luz un libro o artículo." },
+                { hz: "流行的", py: "liúxíng de", es: "Viral / De moda", det: "Algo que fluye (liú) y camina (xíng) rápido." },
+                { hz: "采访", py: "cǎifǎng", es: "Entrevistar", det: "Acción de un periodista para obtener información." },
+                { hz: "文章", py: "wénzhāng", es: "Artículo / Ensayo", det: "Texto escrito con estructura lógica." },
+                { hz: "社交媒体", py: "shèjiāo méitǐ", es: "Redes sociales", det: "Medios (méitǐ) de contacto social (shèjiāo)." },
+                { hz: "粉丝", py: "fěnsī", es: "Seguidores / Fans", det: "Literalmente: Fideos de arroz (fonético de 'fans')." },
+                { hz: "直播", py: "zhíbō", es: "Transmisión en vivo", det: "Emitir en tiempo real." }
+            ]},
+44: { titulo: "Justicia, Derecho y Ética", lecciones: [
+                { hz: "法律", py: "fǎlǜ", es: "Ley", det: "Conjunto de normas que rigen la sociedad." },
+                { hz: "律师", py: "lǜshī", es: "Abogado", det: "Maestro especializado en leyes." },
+                { hz: "法院", py: "fǎyuàn", es: "Tribunal / Corte", det: "Institución donde se imparte justicia." },
+                { hz: "警察", py: "jǐngchá", es: "Policía", det: "Fuerzas de seguridad del estado." },
+                { hz: "犯罪", py: "fànzuì", es: "Cometer un crimen", det: "Violar la ley (zuì)." },
+                { hz: "罚款", py: "fákuǎn", es: "Multa", det: "Castigo económico." },
+                { hz: "权利", py: "quánlì", es: "Derechos", det: "Privilegios legales de un ciudadano." },
+                { hz: "责任", py: "zérèn", es: "Responsabilidad", det: "Obligación de responder por los actos." },
+                { hz: "规定", py: "guīdìng", es: "Reglamento / Norma", det: "Reglas específicas de un lugar u organización." },
+                { hz: "公平", py: "gōngpíng", es: "Justicia / Equidad", det: "Trato público (gōng) nivelado (píng)." },
+                { hz: "证据", py: "zhèngjù", es: "Pruebas / Evidencia", det: "Material para demostrar un hecho." },
+                { hz: "判决", py: "pànjué", es: "Sentencia", det: "Decisión final de un juez." },
+                { hz: "道德", py: "dàodé", es: "Moral / Ética", det: "El camino (dào) de la virtud (dé)." }
+            ]},
+45: { titulo: "Cosmos, Planeta y Ecología", lecciones: [
+                { hz: "宇宙", py: "yǔzhòu", es: "Universo", det: "Yǔ (espacio) + Zhòu (tiempo). El todo infinito." },
+                { hz: "地球", py: "dìqiú", es: "La Tierra (Planeta)", det: "Literalmente: Pelota de tierra." },
+                { hz: "太阳", py: "tàiyáng", es: "El Sol", det: "El gran (tài) positivo/luz (yáng)." },
+                { hz: "月球 / 月亮", py: "yuèqiú / yuèliang", es: "La Luna", det: "Yuèliang es el nombre común para el brillo lunar." },
+                { hz: "星星", py: "xīngxing", es: "Estrella", det: "Luz puntual en el cielo nocturno." },
+                { hz: "自然", py: "zìrán", es: "Naturaleza", det: "Lo que existe por sí mismo (zì = uno mismo)." },
+                { hz: "环境", py: "huánjìng", es: "Medio ambiente", det: "El entorno que nos rodea." },
+                { hz: "沙漠", py: "shāmò", es: "Desierto", det: "Lugar de arena (shā) y escasez de agua." },
+                { hz: "森林", py: "sēnlín", es: "Bosque / Selva", det: "Compuesto por cinco árboles (木) para indicar densidad." },
+                { hz: "海洋", py: "hǎiyáng", es: "Océano", det: "La inmensidad del agua salada." },
+                { hz: "瀑布", py: "pùbù", es: "Cascada / Catarata", det: "Literalmente: Tela (bù) de agua que cae." },
+                { hz: "地震", py: "dìzhèn", es: "Terremoto", det: "Vibración (zhèn) de la tierra." },
+                { hz: "污染", py: "wūrǎn", es: "Contaminación", det: "Suciedad que tiñe y corrompe." },
+                { hz: "垃圾", py: "lājī", es: "Basura / Desechos", det: "Vital para el civismo urbano." },
+                { hz: "回收", py: "huíshōu", es: "Reciclar", det: "Recuperar (shōu) y volver (huí)." }
+            ]},
+            46: { titulo: "Filosofía, Mente e Ideales", lecciones: [
+                { hz: "灵魂", py: "línghún", es: "Alma / Espíritu", det: "La esencia espiritual de la persona." },
+                { hz: "命运", py: "mìngyùn", es: "Destino", det: "El transporte (yùn) de la vida/mandato (mìng)." },
+                { hz: "道德", py: "dàodé", es: "Moral / Ética", det: "Dào (el camino) + Dé (la virtud)." },
+                { hz: "智慧", py: "zhìhuì", es: "Sabiduría", det: "Conocimiento profundo y juicio sagaz." },
+                { hz: "真理", py: "zhēnlǐ", es: "Verdad", det: "Lógica (lǐ) verdadera (zhēn)." },
+                { hz: "思考", py: "sīkǎo", es: "Reflexionar / Meditar", det: "Pensamiento profundo y analítico." },
+                { hz: "理想", py: "lǐxiǎng", es: "Ideal / Sueño", det: "Pensamiento racional sobre una meta perfecta." },
+                { hz: "追求", py: "zhuīqiú", es: "Perseguir / Buscar", det: "Ir tras un ideal o un amor." },
+                { hz: "矛盾", py: "máodùn", es: "Contradicción", det: "Etimología: Lanza (máo) y escudo (dùn). ¿Puede la lanza atravesar el escudo que nada atraviesa?" },
+                { hz: "自由", py: "zìyóu", es: "Libertad", det: "Actuar por voluntad propia." },
+                { hz: "目的", py: "mùdì", es: "Propósito / Objetivo", det: "El blanco al que apunta la mirada." },
+                { hz: "选择", py: "xuǎnzé", es: "Elegir / Opción", det: "Tomar un camino entre varios." }
+            ]},
+            47: { titulo: "Geopolítica y Relaciones Internacionales", lecciones: [
+                { hz: "和平", py: "hépíng", es: "Paz", det: "Armonía (hé) y nivelación/calma (píng)." },
+                { hz: "战争", py: "zhànzhēng", es: "Guerra", det: "Conflicto armado entre naciones." },
+                { hz: "外交", py: "wàijiāo", es: "Diplomacia", det: "Intercambio (jiāo) exterior (wài)." },
+                { hz: "大使馆", py: "dàshǐguǎn", es: "Embajada", det: "Lugar del gran enviado (dàshǐ)." },
+                { hz: "合作", py: "hézuò", es: "Cooperar / Colaborar", det: "Hacer (zuò) juntos (hé)." },
+                { hz: "竞争", py: "jìngzhēng", es: "Competir", det: "Luchar por una posición o mercado." },
+                { hz: "协议", py: "xiéyì", es: "Acuerdo / Tratado", det: "Opinión conjunta formal." },
+                { hz: "边境", py: "biānjìng", es: "Frontera", det: "Límite territorial." },
+                { hz: "全球化", py: "quánqiúhuà", es: "Globalización", det: "Convertir en carácter mundial." },
+                { hz: "文化交流", py: "wénhuà jiāoliú", es: "Intercambio cultural", det: "Flujo mutuo de ideas y artes." },
+                { hz: "联合", py: "liánhé", es: "Aliarse / Unirse", det: "Conexión de fuerzas para un fin común." },
+                { hz: "尊重", py: "zūnzhòng", es: "Respeto internacional", det: "Valorar la soberanía y cultura ajena." }
+            ]},
+            48: { titulo: "Literatura, Narrativa y Estética", lecciones: [
+                { hz: "诗 / 诗歌", py: "shī / shīgē", es: "Poesía", det: "Palabras del templo. Arte lírico." },
+                { hz: "小说", py: "xiǎoshuō", es: "Novela / Relato", det: "Literalmente: Habla pequeña." },
+                { hz: "作者", py: "zuòzhě", es: "Autor / Escritor", det: "Persona que crea la obra." },
+                { hz: "内容", py: "nèiróng", es: "Contenido", det: "Lo que hay dentro de una obra." },
+                { hz: "精彩", py: "jīngcǎi", es: "Maravilloso / Espléndido", det: "Brillantez y esencia pura." },
+                { hz: "创作", py: "chuàngzuò", es: "Crear / Producir", det: "Acción de generar arte original." },
+                { hz: "经典", py: "jīngdiǎn", es: "Clásico", det: "Obra que sirve de estándar eterno." },
+                { hz: "想象力", py: "xiǎngxiànglì", es: "Imaginación", det: "Poder de crear imágenes mentales." },
+                { hz: "描写", py: "miáoxiě", es: "Describir / Retratar", det: "Pintar con palabras." },
+                { hz: "文章", py: "wénzhāng", es: "Ensayo / Artículo", det: "Escrito estructurado y coherente." },
+                { hz: "评价", py: "píngjià", es: "Valorar / Evaluar", det: "Dar un juicio de valor sobre una obra." }
+            ]},
+            49: { titulo: "Física y Conceptos Abstractos", lecciones: [
+                { hz: "时间", py: "shíjiān", es: "Tiempo", det: "La dimensión del transcurso." },
+                { hz: "空间", py: "kōngjiān", es: "Espacio", det: "La dimensión del vacío y lugar." },
+                { hz: "生命", py: "shēngmìng", es: "Vida", det: "La orden del nacimiento y existencia." },
+                { hz: "意义", py: "yìyì", es: "Significado", det: "El sentido de las cosas." },
+                { hz: "质量", py: "zhìliàng", es: "Calidad / Masa", det: "En física es masa; en comercio es calidad." },
+                { hz: "压力", py: "yālì", es: "Presión", det: "Fuerza ejercida sobre una superficie o mente." },
+                { hz: "复杂", py: "fùzá", es: "Complejo", det: "Con muchas capas y mezclas." },
+                { hz: "简单", py: "jiǎndān", es: "Simple / Sencillo", det: "Fácil de procesar." },
+                { hz: "改变", py: "gǎibiàn", es: "Cambiar / Transformar", det: "Alterar el estado de algo." },
+                { hz: "持续", py: "chíxù", es: "Continuar / Sostener", det: "Mantener una acción en el tiempo." },
+                { hz: "存在", py: "cúnzài", es: "Existir / Existencia", det: "Estar presente en la realidad." },
+                { hz: "影响", py: "yǐngxiǎng", es: "Influencia / Afectar", det: "Sombra (yǐng) y eco (xiǎng)." }
+            ]},
+            50: { titulo: "GRADUACIÓN: ÉXITO Y FUTURO", lecciones: [
+                { hz: "成功", py: "chénggōng", es: "Éxito", det: "¡Lo lograste! Has completado el camino." },
+                { hz: "恭喜", py: "gōngxǐ", es: "¡Felicidades!", det: "Expresión de alegría por el logro ajeno." },
+                { hz: "毕业", py: "bìyè", es: "Graduarse", det: "Finalizar con éxito los estudios." },
+                { hz: "未来", py: "wèilái", es: "El futuro", det: "Lo que todavía no ha venido." },
+                { hz: "流利", py: "liúlì", es: "Fluidez", det: "Hablar como el agua que fluye sin obstáculos." },
+                { hz: "掌握", py: "zhǎngwò", es: "Dominar", det: "Tener el conocimiento en la palma (zhǎng) de la mano (wò)." },
+                { hz: "翻译", py: "fānyì", es: "Traducir / Interpretar", det: "Ser el puente entre dos mundos." },
+                { hz: "进步", py: "jìnbù", es: "Progreso", det: "Dar pasos hacia adelante." },
+                { hz: "坚持", py: "jiānchí", es: "Perseverancia", det: "Mantenerse firme hasta el final." },
+                { hz: "梦想成真", py: "mèngxiǎng chéng zhēn", es: "Sueño hecho realidad", det: "Cuando los ideales se vuelven verdad." },
+                { hz: "完", py: "wán", es: "Terminado / Fin", det: "Completitud bajo un techo. ¡Enhorabuena!" }
+            ]}
+   }; 
+
+        // --- INICIALIZACIÓN DEL SISTEMA ---
+        window.onload = () => {
+            try {
+                app.init();
+                console.log("Sistema Chino Pro Elite: 50 niveles cargados correctamente.");
+                
+                // Pequeño truco para que el sidebar se desplace al principio
+                document.getElementById('niveles-ui').scrollTop = 0;
+            } catch (e) {
+                console.error("Error al cargar el sistema: ", e);
+            }
+        };
+    </script>
+</body>
+</html>
